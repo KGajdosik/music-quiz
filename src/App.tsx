@@ -1,18 +1,23 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { firebaseReady, usingEmulators } from './firebase'
+import { QuizWorkspace, type QuizMode } from './quiz/QuizWorkspace'
 import './App.css'
 
 type Screen = 'host' | 'join'
+const GameRoom = lazy(() => import('./game/GameRoom').then(({ GameRoom }) => ({ default: GameRoom })))
+const JoinRoomForm = lazy(() => import('./game/GameRoom').then(({ JoinRoomForm }) => ({ default: JoinRoomForm })))
+const RoomSetup = lazy(() => import('./game/GameRoom').then(({ RoomSetup }) => ({ default: RoomSetup })))
+
+function currentRoute(): { screen: Screen; code: string } {
+  const [page, code = ''] = window.location.hash.slice(1).split('=', 2)
+  return { screen: page === 'join' ? 'join' : 'host', code: code.toUpperCase() }
+}
 
 function App() {
-  const [screen, setScreen] = useState<Screen>(() =>
-    window.location.hash === '#join' ? 'join' : 'host',
-  )
+  const [{ screen, code }, setRoute] = useState(currentRoute)
 
   useEffect(() => {
-    const syncScreen = () => {
-      setScreen(window.location.hash === '#join' ? 'join' : 'host')
-    }
+    const syncScreen = () => setRoute(currentRoute())
 
     window.addEventListener('hashchange', syncScreen)
     return () => window.removeEventListener('hashchange', syncScreen)
@@ -55,7 +60,11 @@ function App() {
       </header>
 
       <main className="main-content">
-        {screen === 'host' ? <HostHome /> : <JoinHome />}
+        <Suspense fallback={<p role="status">Načítavam…</p>}>
+          <div hidden={screen !== 'host' || !!code}><HostHome /></div>
+          {code ? <GameRoom key={`${screen}=${code}`} code={code} role={screen} /> :
+            screen === 'join' && <JoinHome />}
+        </Suspense>
       </main>
 
       <footer className="footer">
@@ -69,11 +78,15 @@ function App() {
 }
 
 function HostHome() {
+  const [mode, setMode] = useState<QuizMode | 'room' | null>(null)
+  if (mode === 'room') return <RoomSetup close={() => setMode(null)} />
+  if (mode) return <QuizWorkspace mode={mode} close={() => setMode(null)} />
+
   return (
     <>
       <section className="welcome-row">
         <div>
-          <p className="eyebrow"><span /> PRIPRAVUJEME ZÁKLAD</p>
+          <p className="eyebrow"><span /> PRÍPRAVA KVÍZU</p>
           <h1>Večery, na ktoré sa <span>spomína.</span></h1>
           <p className="intro-copy">
             Hudobný kvíz pre rodinu a priateľov — každý hrá zo svojho mobilu,
@@ -92,14 +105,14 @@ function HostHome() {
             <span className="step-label">TVOJ HOSTITEĽSKÝ PANEL <span>01 / 03</span></span>
             <h2>Začni výberom<br />svojho kvízu.</h2>
             <p>
-              Načítaj otázky z Excelu. Pred hrou si ich môžeš skontrolovať a
-              pripraviť hudobné ukážky.
+              Pridaj vlastné otázky alebo načítaj kvíz z Excelu. Otázky si môžeš
+              skontrolovať, doplniť klipy a uložiť do knižnice.
             </p>
-            <button className="button button-primary" type="button" disabled>
-              Importovať XLSX
-              <span aria-hidden="true">↗</span>
-            </button>
-            <p className="button-hint">Import otázok bude dostupný v ďalšom kroku.</p>
+            <div className="quiz-actions">
+              <button className="button button-primary" type="button" onClick={() => setMode('manual')}>Vytvoriť kvíz ručne</button>
+              <button className="button quiz-secondary" type="button" onClick={() => setMode('import')}>Importovať XLSX</button>
+              <button className="button quiz-secondary" type="button" onClick={() => setMode('library')}>Moje kvízy</button>
+            </div>
           </div>
           <div className="record-art" aria-hidden="true">
             <div className="record record-one"><span /></div>
@@ -129,7 +142,7 @@ function HostHome() {
           </div>
           <div className="room-card-foot">
             <span className="status-dot" aria-hidden="true" />
-            <span>ČAKÁ NA KVÍZ</span>
+            <button type="button" className="button quiz-secondary" onClick={() => setMode('room')}>Nová miestnosť</button>
           </div>
         </aside>
       </section>
@@ -189,22 +202,7 @@ function JoinHome() {
         <p className="intro-copy">
           Zadaj kód miestnosti od hostiteľa a pridaj sa k hre — bez registrácie.
         </p>
-        <label className="field-label" htmlFor="room-code">KÓD MIESTNOSTI</label>
-        <input
-          id="room-code"
-          className="room-input"
-          type="text"
-          inputMode="text"
-          autoComplete="off"
-          placeholder="napr. A7K2"
-          maxLength={8}
-          disabled
-        />
-        <button className="button button-primary join-button" type="button" disabled>
-          Pripojiť sa k hre
-          <span aria-hidden="true">→</span>
-        </button>
-        <p className="button-hint">Pripájanie sa zapne po vytvorení hostiteľskej miestnosti.</p>
+        <JoinRoomForm />
       </div>
       <div className="join-side-note">
         <span className="side-note-mark" aria-hidden="true">♫</span>

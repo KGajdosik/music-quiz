@@ -1,6 +1,23 @@
 # Song Club — Hudobný kvíz
 
-Mobilný základ pre hudobný kvíz hraný cez internet. Hostiteľ a hráči majú oddelené úvodné obrazovky; tento foundation krok zatiaľ neobsahuje import XLSX, miestnosti ani samotnú hru.
+Mobilná aplikácia na prípravu a hranie živých hudobných kvízov. Hostiteľ môže kvíz vytvoriť ručne alebo ho importovať z Excelu. Živé miestnosti používajú Firebase Authentication a Realtime Database.
+
+## Príprava kvízu
+
+- **Vytvoriť kvíz ručne**: zadaj názov, pridaj otázky, možnosti a označ správne odpovede. K otázke môžeš pridať kategóriu, čas, poznámku aj údaje o klipe.
+- **Importovať XLSX**: vyber hárok „Otázky pre Kahoot“ alebo súbor zo šablóny AhaSlides. Ak sa hlavička nedá spoľahlivo rozpoznať, priraď stĺpce ručne. V náhľade môžeš opraviť, preskočiť alebo obnoviť jednotlivé otázky.
+- **Moje kvízy**: otvor a uprav uložené kvízy. Sú uložené len v databáze IndexedDB tohto prehliadača; nesynchronizujú sa medzi zariadeniami. Súbor Excel sa nikam nenahráva.
+
+Odkazy na výsledky vyhľadávania YouTube nie sú klipy. Nahraď ich priamym odkazom, ak má otázka obsahovať ukážku. Editor ukladá údaje o klipe, ale zatiaľ ho neprehráva.
+
+## Živá hra
+
+1. Ulož kvíz a vyber **Nová miestnosť**. Vyber kvíz, kategórie a nastavenie bonusu za rýchlosť.
+2. Pošli hráčom odkaz alebo osemmiestny kód. Hráči sa pridajú v čakárni pod prezývkou bez registrácie.
+3. Zobraz otázku a samostatne spusti časovač. Hráči môžu odoslať jednu voľbu alebo jednu sadu možností. Hostiteľ môže odpovede uzavrieť alebo odhaliť správnu odpoveď aj pred vypršaním času.
+4. Po odhalení sa pripočítajú body. Môžeš zobraziť priebežné poradie, prejsť na ďalšiu otázku alebo ukončiť hru konečným poradím.
+
+Obnovenie rovnakej stránky zachová rolu, prezývku aj odoslanú odpoveď, pokiaľ prehliadač zachoval anonymnú reláciu. Hostiteľ môže miestnosť a jej údaje vymazať, vrátane po uplynutí šesťhodinovej platnosti; samotné vypršanie ju sprístupní už len na upratanie hostiteľovi, nezmaže ju automaticky. Kvíz v lokálnej knižnici zostane. Správne odpovede a poznámky sú dostupné len hostiteľovi pred odhalením; poznámka sa pri odhalení zverejní iba na jeho žiadosť.
 
 ## Požiadavky
 
@@ -8,7 +25,7 @@ Mobilný základ pre hudobný kvíz hraný cez internet. Hostiteľ a hráči maj
 - npm 10+
 - JDK 21+ pre Firebase Emulator Suite
 
-Aktuálne prostredie má JDK 17. Firebase CLI 15 už s touto verziou emulátory nespustí; pred spustením `npm run emulators` treba nainštalovať alebo vybrať JDK 21+.
+Firebase CLI 15 emulátory s JDK 17 nespustí. Pred spustením over `java -version` a podľa potreby vyber JDK 21+.
 
 ## Lokálne spustenie
 
@@ -33,19 +50,31 @@ npm run dev
 
 Vite vypíše lokálnu adresu, zvyčajne `http://localhost:5173`. Firebase Emulator UI je na `http://127.0.0.1:4000` a lokálny Hosting emulator na `http://127.0.0.1:5000`.
 
-`.env.example` obsahuje iba demo hodnoty pre emulátory. `.env.local` je ignorovaný Gitom. Emulátorový projekt má ID `demo-family-music-quiz`; jeho `demo-` prefix bráni Firebase CLI v použití reálneho projektu. Databázové pravidlá sú zatiaľ zámerne uzavreté a budú doplnené spolu s bezpečným modelom miestností.
+`.env.example` obsahuje iba demo hodnoty pre emulátory. `.env.local` je ignorovaný Gitom. Emulátorový projekt má ID `demo-family-music-quiz`; jeho `demo-` prefix bráni Firebase CLI v použití reálneho projektu. Pri lokálnej skúške hostiteľa a hráča použi samostatné profily prehliadača (napr. bežné a súkromné okno), nie dve karty s tou istou anonymnou identitou.
 
 ## Kontroly
 
 ```sh
 npm run typecheck
 npm run lint
+npm test
 npm run build
 ```
+
+Testy pravidiel a prehliadača štartujú vlastné emulátory. Zastav bežiace emulátory a vývojový server pred spustením:
+
+```sh
+npm run test:rules
+npx playwright install chromium
+npm run test:e2e
+```
+
+Ak už máš Google Chrome, môžeš namiesto inštalácie testovacieho Chromium použiť `QUIZ_TEST_USE_CHROME=1 npm run test:e2e`.
 
 ## Závislosti
 
 - React a Vite s TypeScriptom tvoria klientsku aplikáciu.
+- `read-excel-file` načítava zošity `.xlsx` v prehliadači. Vitest overuje mapovanie a validáciu otázok.
 - Firebase Web SDK inicializuje Firebase Authentication a Realtime Database z premenných `VITE_FIREBASE_*`.
 - Firebase CLI je vývojová závislosť potrebná na spustenie lokálnych Authentication, Realtime Database a Hosting emulátorov.
 
@@ -53,10 +82,29 @@ Verzie závislostí sú presne pripnuté a zaznamenané v `package-lock.json`. V
 
 ## Ďalšie kroky
 
-Najbližší krok je XLSX import v prehliadači s náhľadom a validáciou. Pred nasadením na Firebase treba zvoliť Firebase projekt a výslovne potvrdiť cieľový projekt aj Hosting URL.
+Najbližší krok je prehrávanie klipov na zariadeniach hráčov. Pri väčšej hre over aktuálny limit súbežných pripojení plánu Spark; táto verzia nemá overený záťažový test s 50 hráčmi.
 
 ## Statický náhľad na GitHub Pages
 
 V nastaveniach repozitára vyber **Settings → Pages → Build and deployment → Source → GitHub Actions**. Po nahratí zmien do vetvy `main` sa spustí [workflow pre náhľad](.github/workflows/pages.yml). Ak bol prvý beh spustený skôr, spusti workflow znova v časti **Actions**. Výslednú adresu nájdeš v detaile nasadenia.
 
-Náhľad nepotrebuje Firebase konfiguráciu ani tajné premenné. Zobrazuje iba obrazovky hostiteľa a hráča; import, miestnosti ani hra v ňom zatiaľ nefungujú.
+Statický náhľad nepotrebuje Firebase konfiguráciu. Ručný editor, import a lokálna knižnica fungujú aj bez Firebase.
+
+### Zapnutie živej hry na GitHub Pages
+
+1. Vo [Firebase Console](https://console.firebase.google.com/) vytvor projekt na pláne Spark a v **Project settings → Your apps** zaregistruj webovú aplikáciu. Google Analytics a Firebase Hosting nie sú potrebné.
+2. Zapni **Authentication → Sign-in method → Anonymous**. Vytvor **Realtime Database** v režime **Locked mode**, nie **Test mode**. Poznač si presnú URL databázy vrátane jej regiónu.
+3. Pred nasadením potvrď konkrétne Firebase Project ID a adresu aplikácie. Pravidlá sa nasadzujú samostatne príkazom `npx firebase deploy --only database --project <project-id>`. Tento príkaz nenasadzuje aplikáciu na Firebase Hosting.
+4. V repozitári na GitHube otvor **Settings → Secrets and variables → Actions → Variables** a pridaj tieto premenné:
+
+   | Premenná GitHub Actions | Hodnota z Firebase |
+   | --- | --- |
+   | `VITE_FIREBASE_API_KEY` | `apiKey` webovej aplikácie |
+   | `VITE_FIREBASE_AUTH_DOMAIN` | `authDomain` webovej aplikácie |
+   | `VITE_FIREBASE_DATABASE_URL` | `databaseURL` z Realtime Database |
+   | `VITE_FIREBASE_PROJECT_ID` | `projectId` webovej aplikácie |
+   | `VITE_FIREBASE_APP_ID` | `appId` webovej aplikácie |
+
+5. Po nastavení pravidiel a premenných spusti **GitHub Pages preview** v časti **Actions**. Workflow pripojí zostavenú aplikáciu k projektu, ale nemení nastavenia Firebase ani jeho pravidlá.
+
+Tieto hodnoty sú verejnou konfiguráciou webového klienta a po zostavení sú viditeľné v prehliadači. Nikdy sem nevkladaj prihlasovacie tokeny ani kľúče účtu služby. Pri lokálnom vývoji používaj demo konfiguráciu a emulátory.

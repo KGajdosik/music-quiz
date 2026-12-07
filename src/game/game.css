@@ -1,0 +1,81 @@
+.game-room h1 {
+  margin-bottom: 1rem;
+  overflow-wrap: anywhere;
+}
+
+.game-layout {
+  display: grid;
+  align-items: start;
+  gap: 1rem;
+}
+
+@media (min-width: 740px) {
+  .game-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+  }
+}
+
+.game-form,
+.game-options {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.game-section,
+.quiz-panel > .game-form {
+  margin-top: 0.85rem;
+}
+
+.game-form p,
+.game-form h2,
+.game-form .field-label,
+.game-form .room-input {
+  margin-bottom: 0;
+}
+
+.game-form .button {
+  font-size: 0.9rem;
+}
+
+.game-room a {
+  color: var(--lime);
+}
+
+.game-message,
+.game-connection,
+.game-player-name {
+  margin-block: 0.75rem;
+  color: var(--muted);
+}
+
+.game-timer {
+  font-variant-numeric: tabular-nums;
+  color: var(--lime);
+}
+
+.game-options .button {
+  justify-content: flex-start;
+  min-height: 50px;
+  padding-block: 0.5rem;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.game-options .button[aria-pressed='true'],
+.game-options .game-correct {
+  border-color: var(--lime);
+  color: var(--lime);
+  opacity: 1;
+}
+
+.game-ranking {
+  padding-inline-start: 1.5rem;
+}
+
+.game-ranking li {
+  margin-block: 0.45rem;
+}
+
+.game-ranking strong {
+  margin-inline-start: 0.5rem;
+}

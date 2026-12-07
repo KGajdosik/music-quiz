@@ -1,0 +1,46 @@
+import { describe, expect, it } from 'vitest'
+import type { QuizQuestion } from '../quiz/model'
+import { advanceGame, initialState, pointsForAnswer, rankPlayers } from './game'
+
+const question: QuizQuestion = {
+  id: 'q1', order: 1, prompt: 'Ktoré možnosti?', options: ['a', 'b', 'c'],
+  correctIndexes: [0, 2], timeLimitSeconds: 20, points: 1000, speedBonus: true, presenterNote: 'Súkromná poznámka',
+}
+
+describe('game progression', () => {
+  it('publishes only the question until reveal, then scores once and shares a note only if enabled', () => {
+    const quiz = { questions: [question], speedBonus: true }
+    const preview = advanceGame({ state: initialState }, quiz, 'question', 0)!
+    expect(preview.state.question).toEqual({ id: 'q1', prompt: question.prompt, options: question.options, time: 20, multi: true, maxMask: 7 })
+    const answering = advanceGame(preview, quiz, 'open', 5000)!
+    expect(advanceGame(answering, quiz, 'reveal', 0)).toBeUndefined()
+    const locked = advanceGame(answering, quiz, 'lock', 0)!
+    const receipts = { eva: { mask: 5, at: 15000 }, jan: { mask: 1, at: 6000 } }
+    const revealed = advanceGame(locked, quiz, 'reveal', 0, receipts)!
+    expect(revealed.state.reveal).toEqual({ mask: 5 })
+    expect(revealed.scores).toEqual({ eva: { points: 1250, correct: 1, responseMs: 10000 } })
+    expect(advanceGame(revealed, quiz, 'reveal', 0, receipts)).toBeUndefined()
+    expect(advanceGame(locked, quiz, 'reveal', 0, receipts, true)?.state.reveal?.note).toBe(question.presenterNote)
+    expect(advanceGame(revealed, quiz, 'finish', 0)?.state.question).toBeUndefined()
+  })
+
+  it('excludes late, early and partial multi-select answers and honors the speed setting', () => {
+    expect(pointsForAnswer(question, { mask: 5, at: 10000 }, 5000, false)).toBe(1000)
+    expect(pointsForAnswer(question, { mask: 5, at: 25000 }, 5000, true)).toBe(0)
+    expect(pointsForAnswer(question, { mask: 5, at: 4999 }, 5000, true)).toBe(0)
+    expect(pointsForAnswer(question, { mask: 1, at: 5000 }, 5000, true)).toBe(0)
+  })
+
+  it('ranks by accuracy then reliable response time and preserves exact ties', () => {
+    const profiles = { a: { name: 'A' }, b: { name: 'B' }, c: { name: 'C' }, d: { name: 'D' } }
+    const scores = {
+      a: { points: 2000, correct: 1, responseMs: 1 },
+      b: { points: 2000, correct: 2, responseMs: 10 },
+      c: { points: 2000, correct: 2, responseMs: 5 },
+      d: { points: 2000, correct: 2, responseMs: 5 },
+    }
+    expect(rankPlayers(profiles, scores).map(({ uid, place }) => [uid, place])).toEqual([
+      ['c', 1], ['d', 1], ['b', 3], ['a', 4],
+    ])
+  })
+})
