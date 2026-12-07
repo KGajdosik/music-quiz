@@ -30,6 +30,16 @@
             "index": { ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= -1 && newData.val() < newData.parent().parent().parent().child('meta/questionCount').val()" },
             "revision": { ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0 && (data.exists() || newData.val() === 0)" },
             "openedAt": { ".validate": "newData.isNumber() && (data.exists() ? newData.val() === data.val() : newData.val() === now)" },
+            "clip": {
+              ".validate": "newData.hasChildren(['provider', 'stage', 'presentation']) && ((newData.child('stage').val() === 'duringQuestion' && (newData.parent().child('phase').val() === 'preview' || newData.parent().child('phase').val() === 'answering')) || (newData.child('stage').val() === 'afterReveal' && newData.parent().child('phase').val() === 'revealed')) && ((newData.child('provider').val() === 'none' && !newData.hasChild('url') && !newData.hasChild('start') && !newData.hasChild('end')) || ((newData.child('provider').val() === 'direct' || newData.child('provider').val() === 'youtube') && newData.hasChildren(['url', 'start', 'end'])))",
+              "provider": { ".validate": "newData.isString()" },
+              "stage": { ".validate": "newData.isString()" },
+              "presentation": { ".validate": "newData.val() === 'audio' || newData.val() === 'video'" },
+              "url": { ".validate": "newData.isString() && newData.val().matches(/^https?:\\/\\/.+/)" },
+              "start": { ".validate": "newData.isNumber() && newData.val() >= 0" },
+              "end": { ".validate": "newData.isNumber() && newData.val() > newData.parent().child('start').val()" },
+              "$other": { ".validate": false }
+            },
             "question": {
               ".validate": "newData.hasChildren(['id', 'prompt', 'options', 'time', 'multi', 'maxMask']) && newData.child('options').hasChildren(['0', '1']) && newData.child('maxMask').val() === (newData.child('options/7').exists() ? 255 : newData.child('options/6').exists() ? 127 : newData.child('options/5').exists() ? 63 : newData.child('options/4').exists() ? 31 : newData.child('options/3').exists() ? 15 : newData.child('options/2').exists() ? 7 : 3)",
               "id": { ".validate": "newData.isString() && newData.val().matches(/^[a-zA-Z0-9_-]{1,64}$/)" },

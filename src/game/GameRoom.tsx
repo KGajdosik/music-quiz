@@ -7,6 +7,7 @@ import {
   type Answer, type GameState, type HostAction, type LiveGame, type PrivateQuiz, type Profile, type RoomMeta,
 } from './game'
 import { useConnection, useExpired, usePresence, useRoomValue } from './hooks'
+import { ClipPlayer } from './ClipPlayer'
 import { createRoom, deleteRoom, joinRoom, roomIdentity, storeAnswer, updateGame } from './rooms'
 import './game.css'
 
@@ -303,7 +304,9 @@ function HostGame({ code, meta, connected, offset }: { code: string; meta: RoomM
           ))}</ul>
           <p>Prijaté odpovede: {Object.keys(answers.value ?? {}).length} / {playerList.length}</p>
           {current.presenterNote && <p><strong>Poznámka pre hostiteľa:</strong> {current.presenterNote}</p>}
-          {current.media?.url && <p className="quiz-muted">K otázke je priradený klip; prehrávanie zatiaľ nie je súčasťou hry.</p>}
+          {state.clip && <ClipPlayer key={`${state.question.id}:${state.clip.stage}`} clip={state.clip} />}
+          {state.phase === 'preview' && state.clip && state.clip.provider !== 'none' &&
+            <p className="quiz-muted">Počkaj, kým si hráči prehrajú ukážku, potom spusti časovač.</p>}
         </>}
         {state.phase === 'finished' && <h2>Konečné poradie</h2>}
         {(state.phase === 'leaderboard' || state.phase === 'finished') && <Leaderboard profiles={profiles.value} live={live.value} />}
@@ -423,6 +426,7 @@ function PlayerQuestion({ code, uid, state, question, connected, offset }: {
   return (
     <form className="game-form" onSubmit={(event) => void submit(event)}>
       <h2>{question.prompt}</h2>
+      {state.clip && <ClipPlayer key={state.clip.stage} clip={state.clip} />}
       {state.phase === 'answering' && <p className="game-timer">Zostáva: <strong>{remaining} s</strong></p>}
       <p>{question.multi ? 'Vyber všetky správne možnosti.' : 'Vyber jednu možnosť.'}</p>
       <div className="game-options" role="group" aria-label="Možnosti odpovede">

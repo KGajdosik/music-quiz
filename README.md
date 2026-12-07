@@ -8,7 +8,7 @@ Mobilná aplikácia na prípravu a hranie živých hudobných kvízov. Hostiteľ
 - **Importovať XLSX**: vyber hárok „Otázky pre Kahoot“ alebo súbor zo šablóny AhaSlides. Ak sa hlavička nedá spoľahlivo rozpoznať, priraď stĺpce ručne. V náhľade môžeš opraviť, preskočiť alebo obnoviť jednotlivé otázky.
 - **Moje kvízy**: otvor a uprav uložené kvízy. Sú uložené len v databáze IndexedDB tohto prehliadača; nesynchronizujú sa medzi zariadeniami. Súbor Excel sa nikam nenahráva.
 
-Odkazy na výsledky vyhľadávania YouTube nie sú klipy. Nahraď ich priamym odkazom, ak má otázka obsahovať ukážku. Editor ukladá údaje o klipe, ale zatiaľ ho neprehráva.
+Odkazy na výsledky vyhľadávania YouTube nie sú klipy. V časti **Hudobná ukážka** vlož priamy odkaz na video YouTube alebo verejný mediálny súbor (na webe používaj HTTPS). Nastav **Začiatok**, **Koniec** a fázu prehrávania. Ak začiatok chýba, použije sa 0 s; bez konca sa použije 15 s od začiatku.
 
 ## Živá hra
 
@@ -16,6 +16,8 @@ Odkazy na výsledky vyhľadávania YouTube nie sú klipy. Nahraď ich priamym od
 2. Pošli hráčom odkaz alebo osemmiestny kód. Hráči sa pridajú v čakárni pod prezývkou bez registrácie.
 3. Zobraz otázku a samostatne spusti časovač. Hráči môžu odoslať jednu voľbu alebo jednu sadu možností. Hostiteľ môže odpovede uzavrieť alebo odhaliť správnu odpoveď aj pred vypršaním času.
 4. Po odhalení sa pripočítajú body. Môžeš zobraziť priebežné poradie, prejsť na ďalšiu otázku alebo ukončiť hru konečným poradím.
+
+Ukážku si každý spustí samostatne. Pri voľbe **Počas otázky** je dostupná pred spustením časovača aj počas odpovedania. Pri voľbe **Po odhalení odpovede** sa odkaz sprístupní až po odhalení. Pre zvuk bez obrazu použi priamy súbor; YouTube sa v režime **Zvuk** zobrazí v menšom okne. YouTube sa pripojí až po kliknutí na **Načítať prehrávač YouTube** a začiatok môže zaokrúhliť na najbližšiu kľúčovú snímku. Ak poskytovateľ nepovolí vložené prehrávanie, otvor zdroj v novej karte; mimo kvízu sa koniec klipu nemusí dodržať.
 
 Obnovenie rovnakej stránky zachová rolu, prezývku aj odoslanú odpoveď, pokiaľ prehliadač zachoval anonymnú reláciu. Hostiteľ môže miestnosť a jej údaje vymazať, vrátane po uplynutí šesťhodinovej platnosti; samotné vypršanie ju sprístupní už len na upratanie hostiteľovi, nezmaže ju automaticky. Kvíz v lokálnej knižnici zostane. Správne odpovede a poznámky sú dostupné len hostiteľovi pred odhalením; poznámka sa pri odhalení zverejní iba na jeho žiadosť.
 
@@ -82,7 +84,7 @@ Verzie závislostí sú presne pripnuté a zaznamenané v `package-lock.json`. V
 
 ## Ďalšie kroky
 
-Najbližší krok je prehrávanie klipov na zariadeniach hráčov. Pri väčšej hre over aktuálny limit súbežných pripojení plánu Spark; táto verzia nemá overený záťažový test s 50 hráčmi.
+Pri väčšej hre over aktuálny limit súbežných pripojení plánu Spark; táto verzia nemá overený záťažový test s 50 hráčmi.
 
 ## Statický náhľad na GitHub Pages
 
@@ -106,5 +108,7 @@ Statický náhľad nepotrebuje Firebase konfiguráciu. Ručný editor, import a 
    | `VITE_FIREBASE_APP_ID` | `appId` webovej aplikácie |
 
 5. Po nastavení pravidiel a premenných spusti **GitHub Pages preview** v časti **Actions**. Workflow pripojí zostavenú aplikáciu k projektu, ale nemení nastavenia Firebase ani jeho pravidlá.
+
+Pri vydaní verzie s prehrávaním klipov najprv nasaď nové databázové pravidlá (krok 3), až potom zverejni frontend. Pravidlá naďalej podporujú aj kvízy bez klipov.
 
 Tieto hodnoty sú verejnou konfiguráciou webového klienta a po zostavení sú viditeľné v prehliadači. Nikdy sem nevkladaj prihlasovacie tokeny ani kľúče účtu služby. Pri lokálnom vývoji používaj demo konfiguráciu a emulátory.

@@ -120,4 +120,36 @@ describe.skipIf(!emulatorEnabled)('Realtime Database authorization', () => {
       await allowed(database(code, '', host.idToken, null))
     }
   })
+
+  it('keeps a post-reveal clip private and rejects invalid phases, ranges and player edits', async () => {
+    const url = 'https://example.com/answer.mp4'
+    const withClip: PrivateQuiz = { ...quiz, questions: [{ ...quiz.questions[0], media: {
+      provider: 'direct', url, playbackStage: 'afterReveal', presentation: 'video', startSeconds: 3, endSeconds: 7,
+    } }] }
+    const { code, host, alice, write } = await setup(withClip)
+    try {
+      await allowed(database(code, `profiles/${alice.localId}`, alice.idToken, { name: 'Alica' }))
+      const preview = advanceGame({ state: initialState }, withClip, 'question', 0)!
+      const clip = { provider: 'direct', url, stage: 'afterReveal', presentation: 'video', start: 3, end: 7 }
+      await denied(database(code, 'live', host.idToken, { state: { ...preview.state, clip } }))
+      await write(preview)
+      expect(await (await allowed(database(code, 'live', alice.idToken))).text()).not.toContain(url)
+      const open = advanceGame(preview, withClip, 'open', 0)!
+      const opened = await (await allowed(database(code, 'live', host.idToken, {
+        state: { ...open.state, openedAt: timestamp },
+      }))).json() as LiveGame
+      const lock = advanceGame(opened, withClip, 'lock', 0)!
+      await write(lock)
+      const reveal = advanceGame(lock, withClip, 'reveal', 0)!
+      for (const invalid of [{ ...clip, end: 2 }, { ...clip, url: 'javascript:alert(1)' }]) {
+        await denied(database(code, 'live', host.idToken, { state: { ...reveal.state, clip: invalid } }))
+      }
+      await denied(database(code, 'live', alice.idToken, reveal))
+      await write(reveal)
+      const visible = await (await allowed(database(code, 'live/state/clip', alice.idToken))).json()
+      expect(visible).toEqual(clip)
+    } finally {
+      await allowed(database(code, '', host.idToken, null))
+    }
+  })
 })

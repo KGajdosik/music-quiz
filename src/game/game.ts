@@ -1,4 +1,5 @@
 import type { QuizQuestion } from '../quiz/model'
+import { liveClip, type LiveClip } from './clip'
 
 export const roomCodePattern = /^[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{8}$/
 export const roomLifetimeMs = 6 * 60 * 60 * 1000
@@ -13,7 +14,7 @@ export type PublicQuestion = {
 }
 export type GameState = {
   phase: Phase; index: number; revision: number; question?: PublicQuestion
-  openedAt?: number; reveal?: { mask: number; note?: string }
+  openedAt?: number; reveal?: { mask: number; note?: string }; clip?: LiveClip
 }
 export type LiveGame = { state: GameState; scores?: Scores }
 export type PrivateQuiz = { questions: QuizQuestion[]; speedBonus: boolean }
@@ -80,14 +81,18 @@ export function advanceGame(
       const index = state.index + 1
       const question = quiz.questions[index]
       if (!question) return
-      return { ...live, state: { phase: 'preview', index, revision, question: publicQuestion(question) } }
+      const clip = liveClip(question.media, 'duringQuestion')
+      return { ...live, state: { phase: 'preview', index, revision, question: publicQuestion(question), ...(clip && { clip }) } }
     }
     case 'open':
       if (state.phase !== 'preview') return
       return { ...live, state: { ...state, revision, phase: 'answering', openedAt: openAt } }
-    case 'lock':
+    case 'lock': {
       if (state.phase !== 'answering') return
-      return { ...live, state: { ...state, revision, phase: 'locked' } }
+      const locked: GameState = { ...state, revision, phase: 'locked' }
+      delete locked.clip
+      return { ...live, state: locked }
+    }
     case 'reveal': {
       const question = quiz.questions[state.index]
       if (state.phase !== 'locked' || !question || state.openedAt === undefined) return
@@ -107,7 +112,8 @@ export function advanceGame(
         mask: answerMask(question.correctIndexes),
         ...(shareNote && question.presenterNote ? { note: question.presenterNote } : {}),
       }
-      return { state: { ...state, revision, phase: 'revealed', reveal }, scores }
+      const clip = liveClip(question.media, 'afterReveal')
+      return { state: { ...state, revision, phase: 'revealed', reveal, ...(clip && { clip }) }, scores }
     }
     case 'leaderboard':
       if (state.phase !== 'revealed') return

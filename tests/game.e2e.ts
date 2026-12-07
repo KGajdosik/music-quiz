@@ -1,4 +1,29 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Locator } from '@playwright/test'
+
+function silentWav() {
+  const length = 32000
+  const bytes = Buffer.alloc(44 + length, 128)
+  bytes.write('RIFF', 0)
+  bytes.writeUInt32LE(36 + length, 4)
+  bytes.write('WAVEfmt ', 8)
+  bytes.writeUInt32LE(16, 16)
+  bytes.writeUInt16LE(1, 20)
+  bytes.writeUInt16LE(1, 22)
+  bytes.writeUInt32LE(8000, 24)
+  bytes.writeUInt32LE(8000, 28)
+  bytes.writeUInt16LE(1, 32)
+  bytes.writeUInt16LE(8, 34)
+  bytes.write('data', 36)
+  bytes.writeUInt32LE(length, 40)
+  return bytes
+}
+
+async function clipState(media: Locator) {
+  return media.evaluate((element) => ({
+    paused: 'paused' in element && element.paused,
+    time: 'currentTime' in element ? Number(element.currentTime) : -1,
+  }))
+}
 
 test('host and two players finish a game and keep identities and answers after reload', async ({ page: host, browser, baseURL }) => {
   const [alice, boris] = await Promise.all([
@@ -15,12 +40,20 @@ test('host and two players finish a game and keep identities and answers after r
     await host.getByRole('checkbox', { name: 'Správna: možnosť 2' }).check()
     await host.getByRole('textbox', { name: 'Kolo', exact: true }).fill('1')
     await host.getByLabel('Poznámka pre hostiteľa').fill('Poznámka až po odhalení')
+    await host.getByLabel('Priamy odkaz na klip').fill(`${baseURL}/test-clip.wav`)
+    await host.getByLabel(/Začiatok/).fill('1.25')
+    await host.getByLabel(/Koniec/).fill('2.25')
+    await host.getByLabel('Spôsob prehrávania').selectOption('audio')
     await host.getByRole('button', { name: 'Pridať otázku' }).click()
     await host.getByLabel('Text otázky').fill('Otázka z druhého kola')
     await host.getByRole('textbox', { name: 'Možnosť 1', exact: true }).fill('Áno')
     await host.getByRole('textbox', { name: 'Možnosť 2', exact: true }).fill('Nie')
     await host.getByRole('checkbox', { name: 'Správna: možnosť 1' }).check()
     await host.getByRole('textbox', { name: 'Kolo', exact: true }).fill('2')
+    await host.getByLabel('Priamy odkaz na klip').fill(`${baseURL}/reveal-clip.wav`)
+    await host.getByLabel(/Začiatok/).fill('1')
+    await host.getByLabel(/Koniec/).fill('2')
+    await host.getByRole('combobox', { name: /^Prehrať/ }).selectOption('afterReveal')
     await host.getByRole('button', { name: 'Uložiť kvíz' }).click()
     await host.getByRole('status').filter({ hasText: 'je uložený' }).waitFor()
     await host.getByRole('button', { name: 'Späť na prehľad' }).click()
@@ -33,6 +66,18 @@ test('host and two players finish a game and keep identities and answers after r
 
     const playerA = await alice.newPage()
     const playerB = await boris.newPage()
+    const wav = silentWav()
+    await playerA.route('**/*-clip.wav', (route) => {
+      const match = /^bytes=(\d+)-(\d*)$/.exec(route.request().headers().range ?? '')
+      if (!match) return route.fulfill({ contentType: 'audio/wav', headers: { 'accept-ranges': 'bytes' }, body: wav })
+      const start = Number(match[1])
+      const end = match[2] ? Math.min(wav.length - 1, Number(match[2])) : wav.length - 1
+      return route.fulfill({
+        status: 206, contentType: 'audio/wav',
+        headers: { 'accept-ranges': 'bytes', 'content-range': `bytes ${start}-${end}/${wav.length}` },
+        body: wav.subarray(start, end + 1),
+      })
+    })
     await playerA.goto(inviteLink)
     await playerB.goto(`${baseURL}/#join`)
     await playerB.getByRole('textbox', { name: 'KÓD MIESTNOSTI', exact: true }).fill(code)
@@ -46,6 +91,15 @@ test('host and two players finish a game and keep identities and answers after r
     await host.getByRole('button', { name: 'Spustiť prvú otázku' }).click()
     await expect(playerA.getByRole('button', { name: 'Druhá', exact: true })).toBeDisabled()
     await expect(playerA.getByText('Poznámka až po odhalení')).toHaveCount(0)
+    const clip = playerA.getByRole('region', { name: 'Hudobná ukážka' })
+    const audio = clip.locator('audio')
+    await expect(host.getByRole('button', { name: 'Prehrať ukážku' })).toBeVisible()
+    await expect(audio).toHaveJSProperty('paused', true)
+    await clip.getByRole('button', { name: 'Prehrať ukážku' }).click()
+    await expect.poll(() => clipState(audio)).toEqual({ paused: false, time: expect.closeTo(1.25, 0) })
+    await expect.poll(() => clipState(audio)).toEqual({ paused: true, time: expect.closeTo(2.25, 1) })
+    await clip.getByRole('button', { name: 'Prehrať ukážku' }).click()
+    await expect.poll(() => clipState(audio)).toEqual({ paused: false, time: expect.closeTo(1.25, 0) })
     await host.getByRole('button', { name: 'Spustiť časovač' }).click()
     await playerA.getByRole('button', { name: 'Druhá', exact: true }).click()
     await playerA.getByRole('button', { name: 'Odoslať odpoveď' }).click()
@@ -60,6 +114,7 @@ test('host and two players finish a game and keep identities and answers after r
     await expect(host.getByText('Prijaté odpovede: 2 / 2')).toBeVisible()
     await host.getByRole('checkbox', { name: 'Zobraziť poznámku hráčom po odhalení' }).check()
     await host.getByRole('button', { name: 'Odhaliť odpoveď' }).click()
+    await expect(clip).toHaveCount(0)
     await expect(playerA.getByText('Správna odpoveď!', { exact: true })).toBeVisible()
     await expect(playerB.getByText('Nesprávna odpoveď.', { exact: true })).toBeVisible()
     await expect(playerA.getByText('Poznámka až po odhalení')).toBeVisible()
@@ -69,10 +124,17 @@ test('host and two players finish a game and keep identities and answers after r
     await expect(playerA.getByRole('heading', { name: 'Poradie', exact: true })).toBeVisible()
     await host.getByRole('button', { name: 'Ďalšia otázka' }).click()
     await expect(playerA.getByRole('heading', { name: 'Otázka z druhého kola' })).toBeVisible()
+    await expect(clip).toHaveCount(0)
     await host.getByRole('button', { name: 'Spustiť časovač' }).click()
     await host.getByRole('button', { name: 'Uzavrieť odpovede' }).click()
     await expect(playerA.getByText('Čas na odpoveď sa skončil.', { exact: false })).toBeVisible()
     await host.getByRole('button', { name: 'Odhaliť odpoveď' }).click()
+    await expect(clip.getByText('Od 1 s do 2 s')).toBeVisible()
+    const video = clip.locator('video')
+    await expect(video).toHaveJSProperty('paused', true)
+    await clip.getByRole('button', { name: 'Prehrať ukážku' }).click()
+    await expect.poll(() => clipState(video)).toEqual({ paused: false, time: expect.closeTo(1, 0) })
+    await expect.poll(() => clipState(video)).toEqual({ paused: true, time: expect.closeTo(2, 1) })
     await expect(playerA.getByText('Bez odpovede.')).toBeVisible()
     await host.getByRole('button', { name: 'Ukončiť hru' }).click()
     await expect(playerB.getByRole('heading', { name: 'Konečné poradie' })).toBeVisible()

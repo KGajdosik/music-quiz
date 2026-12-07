@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { QuizQuestion } from '../quiz/model'
+import { liveClip } from './clip'
 import { advanceGame, initialState, pointsForAnswer, rankPlayers } from './game'
 
 const question: QuizQuestion = {
@@ -29,6 +30,32 @@ describe('game progression', () => {
     expect(pointsForAnswer(question, { mask: 5, at: 25000 }, 5000, true)).toBe(0)
     expect(pointsForAnswer(question, { mask: 5, at: 4999 }, 5000, true)).toBe(0)
     expect(pointsForAnswer(question, { mask: 1, at: 5000 }, 5000, true)).toBe(0)
+  })
+
+  it.each(['duringQuestion', 'afterReveal'] as const)('publishes only the %s clip in its selected phase', (playbackStage) => {
+    const url = 'https://example.com/song.mp3'
+    const quiz = { questions: [{ ...question, media: {
+      provider: 'direct' as const, url, startSeconds: 4.25, endSeconds: 9.75, playbackStage,
+      presentation: 'audio' as const, guidance: 'Never publish these notes',
+    } }], speedBonus: false }
+    const preview = advanceGame({ state: initialState }, quiz, 'question', 0)!
+    const open = advanceGame(preview, quiz, 'open', 1)!
+    const lock = advanceGame(open, quiz, 'lock', 0)!
+    const reveal = advanceGame(lock, quiz, 'reveal', 0)!
+    const clip = { provider: 'direct', url, start: 4.25, end: 9.75, stage: playbackStage, presentation: 'audio' }
+    expect(preview.state.clip).toEqual(playbackStage === 'duringQuestion' ? clip : undefined)
+    expect(open.state.clip).toEqual(preview.state.clip)
+    expect(lock.state.clip).toBeUndefined()
+    expect(reveal.state.clip).toEqual(playbackStage === 'afterReveal' ? clip : undefined)
+    expect(advanceGame(reveal, quiz, 'leaderboard', 0)?.state.clip).toBeUndefined()
+  })
+
+  it('defaults incomplete ranges and does not publish a search or invalid source URL', () => {
+    const media = { provider: 'youtube', playbackStage: 'duringQuestion', presentation: 'video', startSeconds: 6 } as const
+    expect(liveClip({ ...media, url: 'https://www.youtube.com/watch?v=M7lc1UVf-VE' }, 'duringQuestion'))
+      .toMatchObject({ provider: 'youtube', start: 6, end: 21 })
+    expect(liveClip({ ...media, url: 'https://www.youtube.com/results?search_query=test' }, 'duringQuestion'))
+      .toEqual({ provider: 'none', stage: 'duringQuestion', presentation: 'video' })
   })
 
   it('ranks by accuracy then reliable response time and preserves exact ties', () => {

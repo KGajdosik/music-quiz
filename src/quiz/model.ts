@@ -1,5 +1,6 @@
 export type PlaybackStage = 'duringQuestion' | 'afterReveal'
 export type Presentation = 'audio' | 'video'
+export const defaultClipSeconds = 15
 
 export type QuizQuestion = {
   id: string
@@ -74,14 +75,20 @@ export function mediaKind(value: string): 'none' | 'youtube' | 'direct' | 'searc
   const host = url.hostname.replace(/^(www\.|m\.|music\.)/, '')
   if (['youtube.com', 'youtube-nocookie.com', 'youtu.be'].includes(host)) {
     if (host === 'youtube.com' && /^\/(results|search)\/?$/.test(url.pathname)) return 'search'
-    const id = host === 'youtu.be'
-      ? url.pathname.match(/^\/([^/]+)\/?$/)?.[1]
-      : url.pathname === '/watch'
-        ? url.searchParams.get('v')
-        : url.pathname.match(/^\/(?:embed|shorts|live)\/([^/]+)\/?$/)?.[1]
-    return id && /^[\w-]{11}$/.test(id) ? 'youtube' : 'invalid'
+    return youtubeId(url) ? 'youtube' : 'invalid'
   }
   return /\.(mp4|webm|mp3|ogg|wav|m4a)$/i.test(url.pathname) ? 'direct' : 'invalid'
+}
+
+export function youtubeId(url: URL): string | undefined {
+  const host = url.hostname.replace(/^(www\.|m\.|music\.)/, '')
+  if (!['youtube.com', 'youtube-nocookie.com', 'youtu.be'].includes(host)) return
+  const id = host === 'youtu.be'
+    ? url.pathname.match(/^\/([^/]+)\/?$/)?.[1]
+    : url.pathname === '/watch'
+      ? url.searchParams.get('v')
+      : url.pathname.match(/^\/(?:embed|shorts|live)\/([^/]+)\/?$/)?.[1]
+  if (id && /^[\w-]{11}$/.test(id)) return id
 }
 
 export function seconds(value: string): number | undefined {
@@ -131,7 +138,7 @@ export function validateQuestion(draft: QuestionDraft, order: number) {
   if (kind === 'search') warnings.push('Odkaz vedie na vyhľadávanie YouTube. Vyber priamy odkaz na oficiálny klip.')
   if (kind === 'invalid') warnings.push('Odkaz nie je rozpoznaný ako priamy odkaz na klip.')
   if ((kind === 'youtube' || kind === 'direct') && (startSeconds === undefined || endSeconds === undefined)) {
-    warnings.push('Časový rozsah klipu nie je úplný.')
+    warnings.push(`Časový rozsah klipu nie je úplný. Chýbajúci začiatok bude 0 s; ak chýba koniec, ukážka potrvá najviac ${defaultClipSeconds} s.`)
   }
 
   const question: QuizQuestion | undefined = errors.length ? undefined : {
