@@ -21,13 +21,13 @@ function App() {
   return (
     <div className="app-shell">
       <header className="topbar">
-        <a className="brand" href="#host" aria-label="Rodinný hudobný kvíz – domov">
+        <a className="brand" href="#host" aria-label="Hudobný kvíz – domov">
           <span className="brand-mark" aria-hidden="true">
             <span />
           </span>
           <span className="brand-copy">
             <strong>SONG CLUB</strong>
-            <span>RODINNÝ HUDOBNÝ KVÍZ</span>
+            <span>HUDOBNÝ KVÍZ</span>
           </span>
         </a>
 

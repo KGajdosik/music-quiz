@@ -1,6 +1,6 @@
-# Song Club — Rodinný hudobný kvíz
+# Song Club — Hudobný kvíz
 
-Mobilný základ pre rodinný hudobný kvíz hraný cez internet. Hostiteľ a hráči majú oddelené úvodné obrazovky; tento foundation krok zatiaľ neobsahuje import XLSX, miestnosti ani samotnú hru.
+Mobilný základ pre hudobný kvíz hraný cez internet. Hostiteľ a hráči majú oddelené úvodné obrazovky; tento foundation krok zatiaľ neobsahuje import XLSX, miestnosti ani samotnú hru.
 
 ## Požiadavky
 
