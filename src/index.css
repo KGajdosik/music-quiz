@@ -1,0 +1,65 @@
+:root {
+  font-family: 'Avenir Next', 'Segoe UI', sans-serif;
+  color: #f7f5f0;
+  background: #11131b;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-optical-sizing: auto;
+  font-weight: 400;
+
+  --page: #11131b;
+  --surface: #191c26;
+  --surface-raised: #20232f;
+  --ink: #f7f5f0;
+  --muted: #9a9ba8;
+  --quiet: #696c7b;
+  --line: rgba(255, 255, 255, 0.09);
+  --lime: #d7f36a;
+  --coral: #ff765e;
+  --purple: #ab9aff;
+  --sans: 'Avenir Next', 'Segoe UI', sans-serif;
+  --display: 'Avenir Next', 'Segoe UI', sans-serif;
+
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  min-width: 320px;
+  min-height: 100%;
+  background: var(--page);
+}
+
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  margin: 0;
+}
+
+button,
+input {
+  font: inherit;
+}
+
+button,
+a,
+input {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--lime);
+  outline-offset: 4px;
+}
+
+::selection {
+  color: #11131b;
+  background: var(--lime);
+}
