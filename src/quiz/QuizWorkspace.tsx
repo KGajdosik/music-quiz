@@ -217,7 +217,11 @@ function QuizEditor({ initial, onSave }: { initial: Draft; onSave: (quiz: Quiz) 
   async function save() {
     const valid = selected.map(({ question }, index) => question && { ...question, order: index + 1 })
       .filter((question): question is QuizQuestion => question !== undefined)
-    if (!title.trim() || !valid.length || valid.length !== selected.length) {
+    if (!selected.length) {
+      setError('Kvíz musí obsahovať aspoň jednu otázku.')
+      return
+    }
+    if (!title.trim() || valid.length !== selected.length) {
       setError('Zadaj názov a oprav alebo preskoč neplatné otázky.')
       return
     }
@@ -233,6 +237,14 @@ function QuizEditor({ initial, onSave }: { initial: Draft; onSave: (quiz: Quiz) 
 
   const updateQuestion = (id: string, change: (current: QuestionDraft) => QuestionDraft) =>
     setQuestions((current) => current.map((question) => question.id === id ? change(question) : question))
+
+  function removeQuestion(id: string, label: string, prompt: string) {
+    if (!window.confirm(`Odstrániť z kvízu?\n${label}${prompt.trim() ? `: ${prompt.trim()}` : ''}\nZmena sa prejaví až po uložení kvízu.`)) return
+    setQuestions((current) => current.filter((question) => question.id !== id))
+    setSkipped((current) => current.filter((skippedId) => skippedId !== id))
+    setEditing((current) => current === id ? '' : current)
+    setError('')
+  }
 
   return (
     <fieldset className="quiz-editor" disabled={saving} aria-label="Upraviť kvíz">
@@ -257,11 +269,18 @@ function QuizEditor({ initial, onSave }: { initial: Draft; onSave: (quiz: Quiz) 
                   <span>{rowLabel} · {isSkipped ? 'Preskočené' : errors.length ? 'Treba opraviť' : warnings.length ? 'Na kontrolu' : 'V poriadku'}</span>
                   {draft.prompt || 'Bez textu otázky'}
                 </button>
-                <button className="button quiz-secondary" type="button" disabled={uploading}
-                  aria-label={`${isSkipped ? 'Obnoviť' : 'Preskočiť'}: ${rowLabel}`}
-                  onClick={() => setSkipped((current) => isSkipped ? current.filter((id) => id !== draft.id) : [...current, draft.id])}>
-                  {isSkipped ? 'Obnoviť' : 'Preskočiť'}
-                </button>
+                <div className="quiz-actions">
+                  <button className="button quiz-secondary" type="button" disabled={uploading}
+                    aria-label={`${isSkipped ? 'Obnoviť' : 'Preskočiť'}: ${rowLabel}`}
+                    onClick={() => setSkipped((current) => isSkipped ? current.filter((id) => id !== draft.id) : [...current, draft.id])}>
+                    {isSkipped ? 'Obnoviť' : 'Preskočiť'}
+                  </button>
+                  <button className="button quiz-secondary" type="button" disabled={uploading}
+                    aria-label={`Odstrániť otázku: ${rowLabel}`}
+                    onClick={() => removeQuestion(draft.id, rowLabel, draft.prompt)}>
+                    Odstrániť otázku
+                  </button>
+                </div>
               </div>
               {isEditing && <QuestionEditor draft={draft} update={(next) => updateQuestion(draft.id, () => next)}
                 uploading={uploading} setUploading={setUploading} applyUpload={(url, afterReveal) => {

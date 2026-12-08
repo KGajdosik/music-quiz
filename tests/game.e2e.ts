@@ -44,6 +44,41 @@ test('Song Club returns to the overview and the new room button opens setup on m
   await expect(page).toHaveURL(/#host$/)
 })
 
+test('host can remove a question from a saved quiz without losing the remaining question', async ({ page }) => {
+  await page.goto('/#host')
+  await page.getByRole('button', { name: 'Vytvoriť kvíz ručne' }).click()
+  await page.getByLabel('Názov kvízu').fill('Kvíz na úpravu')
+  for (const [index, prompt] of ['Ktorý nástroj má struny?', 'Ktorý nástroj má klávesy?'].entries()) {
+    if (index > 0) await page.getByRole('button', { name: 'Pridať otázku' }).click()
+    await page.getByLabel('Text otázky').fill(prompt)
+    await page.getByRole('textbox', { name: 'Možnosť 1', exact: true }).fill('Klavír')
+    await page.getByRole('textbox', { name: 'Možnosť 2', exact: true }).fill('Bubon')
+    await page.getByRole('checkbox', { name: 'Správna: možnosť 1' }).check()
+  }
+  const save = page.getByRole('button', { name: 'Uložiť kvíz' })
+  await save.click()
+  await page.getByRole('button', { name: 'Kvíz na úpravu (otázky: 2)' }).click()
+  const remove = page.getByRole('button', { name: 'Odstrániť otázku: Otázka 1', exact: true })
+  page.once('dialog', (dialog) => dialog.dismiss())
+  await remove.click()
+  await expect(page.getByRole('button', { name: /Ktorý nástroj má struny/ })).toBeVisible()
+  await page.getByRole('button', { name: 'Preskočiť: Otázka 1', exact: true }).click()
+  page.once('dialog', (dialog) => dialog.accept())
+  await remove.click()
+  await expect(page.getByText(/Preskočené: 0/)).toBeVisible()
+  await save.click()
+
+  await expect(page.getByRole('button', { name: 'Kvíz na úpravu (otázky: 1)' })).toBeVisible()
+  await page.reload()
+  await page.getByRole('button', { name: 'Moje kvízy', exact: true }).click()
+  await page.getByRole('button', { name: 'Kvíz na úpravu (otázky: 1)' }).click()
+  await expect(page.getByLabel('Text otázky')).toHaveValue('Ktorý nástroj má klávesy?')
+  page.once('dialog', (dialog) => dialog.accept())
+  await remove.click()
+  await save.click()
+  await expect(page.getByRole('alert')).toHaveText('Kvíz musí obsahovať aspoň jednu otázku.')
+})
+
 test('host and two players finish a game and keep identities and answers after reload', async ({ page: host, browser, baseURL }) => {
   const [alice, boris] = await Promise.all([
     browser.newContext({ viewport: { width: 390, height: 844 } }),

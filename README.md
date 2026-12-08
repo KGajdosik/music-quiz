@@ -8,7 +8,7 @@ Logo **Song Club** ťa vždy vráti na úvodný prehľad. Pred odchodom z editor
 
 - **Vytvoriť kvíz ručne**: zadaj názov, pridaj otázky, možnosti a označ správne odpovede. K otázke môžeš pridať kategóriu, čas, poznámku aj údaje o klipe.
 - **Importovať XLSX**: vyber hárok „Otázky pre Kahoot“ alebo súbor zo šablóny AhaSlides. Ak sa hlavička nedá spoľahlivo rozpoznať, priraď stĺpce ručne. V náhľade môžeš opraviť, preskočiť alebo obnoviť jednotlivé otázky.
-- **Moje kvízy**: otvor a uprav uložené kvízy. Sú uložené len v databáze IndexedDB tohto prehliadača; nesynchronizujú sa medzi zariadeniami. Súbor Excel sa nikam nenahráva.
+- **Moje kvízy**: otvor uložený kvíz a pri príslušnej otázke klikni na **Odstrániť otázku**. Odstránenie potvrď a klikni na **Uložiť kvíz**. Kvíz musí obsahovať aspoň jednu otázku. Kvízy sú uložené len v databáze IndexedDB tohto prehliadača; nesynchronizujú sa medzi zariadeniami. Súbor Excel sa nikam nenahráva.
 
 V časti **Hudobná ukážka** vlož verejný priamy odkaz na mediálny súbor (používaj HTTPS) alebo video YouTube. YouTube je dostupný iba po odhalení; platí to aj pre staré uložené kvízy. Odkazy na výsledky vyhľadávania YouTube nie sú klipy. Nastav **Začiatok**, **Koniec** a fázu prehrávania. Ak chceš ukážku v oboch fázach, nastav prvú na **Počas otázky** a vyber **Pridať ukážku po odhalení**. Editor skopíruje pôvodný odkaz a časy; v druhej ukážke ich môžeš nezávisle zmeniť. Ak začiatok chýba, použije sa 0 s; bez konca sa použije 15 s od začiatku.
 
