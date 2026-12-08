@@ -10,7 +10,7 @@ function enforceRange(element: HTMLMediaElement, start: number, end: number) {
   else if (!element.seeking && element.currentTime < start) element.currentTime = start
 }
 
-export function ClipPlayer({ clip, autoPlay }: { clip: LiveClip; autoPlay: boolean }) {
+export function ClipPlayer({ clip, autoPlay, title = 'Hudobná ukážka' }: { clip: LiveClip; autoPlay: boolean; title?: string }) {
   if (clip.provider === 'none' || (clip.provider === 'youtube' && clip.stage !== 'afterReveal') || mediaKind(clip.url) !== clip.provider
     || !Number.isFinite(clip.start) || clip.start < 0 || !Number.isFinite(clip.end) || clip.end <= clip.start) {
     return <p className="quiz-muted">Hudobná ukážka nie je dostupná. Hostiteľ potrebuje platný priamy odkaz a časový rozsah.</p>
@@ -19,8 +19,8 @@ export function ClipPlayer({ clip, autoPlay }: { clip: LiveClip; autoPlay: boole
   url.hash = `t=${clip.start},${clip.end}`
   const id = clip.provider === 'youtube' ? youtubeId(url) : undefined
   const fallback = id ? `https://www.youtube.com/watch?v=${id}&t=${Math.floor(clip.start)}s` : url.href
-  return <section className="game-clip" aria-label="Hudobná ukážka">
-    <h3>Hudobná ukážka</h3>
+  return <section className="game-clip" aria-label={title}>
+    <h3>{title}</h3>
     <p>Od {clip.start} s do {clip.end} s</p>
     {id ? <YouTubeClip clip={clip} id={id} autoPlay={autoPlay} /> : <DirectClip clip={clip} src={url.href} autoPlay={autoPlay} />}
     <details>

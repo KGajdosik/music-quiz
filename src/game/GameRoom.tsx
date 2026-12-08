@@ -305,11 +305,16 @@ function HostGame({ code, meta, connected, offset }: { code: string; meta: RoomM
             {current.category ? ` · ${current.category}` : ''}</p>
           <h2>{current.prompt}</h2>
           <ul>{current.options.map((option, index) => (
-            <li key={index}>{option}{current.correctIndexes.includes(index) ? ' ✓ správne' : ''}</li>
+            <li key={index}>{option}{state.reveal && (state.reveal.mask & (1 << index)) !== 0 ? ' ✓ správne' : ''}</li>
           ))}</ul>
           <p>Prijaté odpovede: {Object.keys(answers.value ?? {}).length} / {playerList.length}</p>
-          {current.presenterNote && <p><strong>Poznámka pre hostiteľa:</strong> {current.presenterNote}</p>}
+          {state.reveal && current.presenterNote && <p><strong>Poznámka pre hostiteľa:</strong> {current.presenterNote}</p>}
           {availableClip?.provider === 'none' && <p className="quiz-muted">Ukážka nemá platný odkaz alebo časový rozsah.</p>}
+          {availableClip && availableClip.provider !== 'none' && (
+            <ClipPlayer key={`${state.question.id}:${availableClip.stage}`}
+              clip={{ ...availableClip, presentation: availableClip.provider === 'youtube' ? 'video' : availableClip.presentation }}
+              title="Ukážka na tomto zariadení" autoPlay={false} />
+          )}
           {availableClip && availableClip.provider !== 'none' && !state.clip && <>
             <label>Čo uvidia hráči
               <select value={presentation} onChange={(event) => setClipMode({
@@ -322,12 +327,9 @@ function HostGame({ code, meta, connected, offset }: { code: string; meta: RoomM
             {availableClip.provider === 'youtube' && <p className="quiz-muted">YouTube vyžaduje viditeľný prehrávač. Pre režim bez obrazu použi priamy mediálny odkaz.</p>}
             {control('Pustiť hráčom', presentation === 'audio' ? 'clip-audio' : 'clip-video')}
           </>}
-          {state.clip && <>
-            {control('Zastaviť u hráčov', 'clip-stop')}
-            <ClipPlayer key={`${state.question.id}:${state.clip.stage}`} clip={state.clip} autoPlay />
-          </>}
+          {state.clip && control('Zastaviť u hráčov', 'clip-stop')}
           {state.phase === 'preview' && availableClip && availableClip.provider !== 'none' &&
-            <p className="quiz-muted">Počkaj, kým si hráči prehrajú ukážku, potom spusti časovač.</p>}
+            <p className="quiz-muted">Keď ukážka dohrá na zdieľanej obrazovke alebo u hráčov, spusti časovač.</p>}
         </>}
         {state.phase === 'finished' && <h2>Konečné poradie</h2>}
         {(state.phase === 'leaderboard' || state.phase === 'finished') && <Leaderboard profiles={profiles.value} live={live.value} />}
