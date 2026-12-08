@@ -310,13 +310,17 @@ function HostGame({ code, meta, connected, offset }: { code: string; meta: RoomM
         <p className="eyebrow">{phaseLabel(state.phase)}</p>
         {state.phase === 'answering' && <HostClock state={state} offset={offset} />}
         {state.question && current && <>
-          <p>Otázka {state.index + 1} / {meta.questionCount}{current.round ? ` · Kolo ${current.round}` : ''}
-            {current.category ? ` · ${current.category}` : ''}</p>
-          <h2>{current.prompt}</h2>
-          <ul>{current.options.map((option, index) => (
-            <li key={index}>{option}{state.reveal && (state.reveal.mask & (1 << index)) !== 0 ? ' ✓ správne' : ''}</li>
-          ))}</ul>
-          <p>Prijaté odpovede: {Object.keys(answers.value ?? {}).length} / {playerList.length}</p>
+          {state.phase === 'preview' ? (
+            <p>Otázka {state.index + 1} / {meta.questionCount} sa zobrazí po spustení časovača.</p>
+          ) : <>
+            <p>Otázka {state.index + 1} / {meta.questionCount}{current.round ? ` · Kolo ${current.round}` : ''}
+              {current.category ? ` · ${current.category}` : ''}</p>
+            <h2>{current.prompt}</h2>
+            <ul>{current.options.map((option, index) => (
+              <li key={index}>{option}{state.reveal && (state.reveal.mask & (1 << index)) !== 0 ? ' ✓ správne' : ''}</li>
+            ))}</ul>
+            <p>Prijaté odpovede: {Object.keys(answers.value ?? {}).length} / {playerList.length}</p>
+          </>}
           {state.reveal && current.presenterNote && <p><strong>Poznámka pre hostiteľa:</strong> {current.presenterNote}</p>}
           {availableClip?.provider === 'none' && <p className="quiz-muted">Ukážka nemá platný odkaz alebo časový rozsah.</p>}
           {availableClip && availableClip.provider !== 'none' && (
@@ -408,8 +412,10 @@ function PlayerGame({ code, uid, name, connected, offset, joining }: {
         Skúsiť automaticky prehrať ukážky, ktoré pustí hostiteľ (aj YouTube)
       </label>}
       {state.phase === 'lobby' && <p>Počkaj, kým hostiteľ spustí prvú otázku.</p>}
-      {state.question && <PlayerQuestion key={state.question.id} code={code} uid={uid} state={state}
-        question={state.question} connected={connected} offset={offset} autoPlayClips={autoPlayClips} />}
+      {state.phase === 'preview' && <p>Otázka a možnosti sa zobrazia, keď hostiteľ spustí časovač.</p>}
+      {state.clip && <ClipPlayer key={`${state.index}:${state.clip.stage}`} clip={state.clip} autoPlay={autoPlayClips} />}
+      {state.phase !== 'preview' && state.question && <PlayerQuestion key={state.question.id} code={code} uid={uid} state={state}
+        question={state.question} connected={connected} offset={offset} />}
       {(['revealed', 'leaderboard', 'finished'] as const).some((phase) => phase === state.phase) && <>
         <p>Tvoje body: <strong>{live.value?.scores?.[uid]?.points ?? 0}</strong></p>
         <h2>{state.phase === 'finished' ? 'Konečné poradie' : 'Poradie'}</h2>
@@ -437,9 +443,9 @@ function HostClock({ state, offset }: { state: GameState; offset: number | null 
   return <p className="game-timer">Zostáva: <strong>{remaining} s</strong></p>
 }
 
-function PlayerQuestion({ code, uid, state, question, connected, offset, autoPlayClips }: {
+function PlayerQuestion({ code, uid, state, question, connected, offset }: {
   code: string; uid: string; state: GameState; question: NonNullable<GameState['question']>;
-  connected: boolean; offset: number | null; autoPlayClips: boolean;
+  connected: boolean; offset: number | null;
 }) {
   const receipt = useRoomValue<Answer>(code, `answers/${question.id}/${uid}`)
   const [picks, setPicks] = useState<number[]>([])
@@ -474,7 +480,6 @@ function PlayerQuestion({ code, uid, state, question, connected, offset, autoPla
       if (question.multi) void submit(picks)
     }}>
       <h2>{question.prompt}</h2>
-      {state.clip && <ClipPlayer key={state.clip.stage} clip={state.clip} autoPlay={autoPlayClips} />}
       {state.phase === 'answering' && <p className="game-timer">Zostáva: <strong>{remaining} s</strong></p>}
       <p>{question.multi ? 'Vyber všetky správne možnosti a potvrď výber.' : 'Ťuknutím na možnosť ju hneď odošleš.'}</p>
       <div className="game-options" role="group" aria-label="Možnosti odpovede">
