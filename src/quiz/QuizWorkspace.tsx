@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import type { Sheet } from 'read-excel-file/browser'
-import { AudioUpload } from './AudioUpload'
+import { MediaUpload } from './MediaUpload'
 import { listQuizzes, saveQuiz } from './library'
 import { editQuestion, mediaKind, newQuestion, validateQuestion, type QuestionDraft, type Quiz, type QuizQuestion } from './model'
 import { columnFields, detectMapping, importQuestions, inferColumns, readWorkbook, usableMapping, type ColumnMap, type SheetMapping } from './workbook'
@@ -283,10 +283,10 @@ function QuizEditor({ initial, onSave }: { initial: Draft; onSave: (quiz: Quiz) 
                 </div>
               </div>
               {isEditing && <QuestionEditor draft={draft} update={(next) => updateQuestion(draft.id, () => next)}
-                uploading={uploading} setUploading={setUploading} applyUpload={(url, afterReveal) => {
+                uploading={uploading} setUploading={setUploading} applyUpload={(url, presentation, afterReveal) => {
                   updateQuestion(draft.id, (current) => afterReveal
-                    ? current.revealClip ? { ...current, revealClip: { ...current.revealClip, url, presentation: 'audio' } } : current
-                    : { ...current, url, presentation: 'audio' })
+                    ? current.revealClip ? { ...current, revealClip: { ...current.revealClip, url, presentation } } : current
+                    : { ...current, url, presentation })
                 }} />}
               {errors.length > 0 && <ul className="quiz-error quiz-issues">{errors.map((message) => <li key={message}>{message}</li>)}</ul>}
               {warnings.length > 0 && <ul className="quiz-muted quiz-issues">{warnings.map((message) => <li key={message}>{message}</li>)}</ul>}
@@ -304,7 +304,7 @@ function QuizEditor({ initial, onSave }: { initial: Draft; onSave: (quiz: Quiz) 
           {saving ? 'Ukladám…' : 'Uložiť kvíz'}
         </button>
       </div>
-      {uploading && <p role="status">Nahrávam zvuk…</p>}
+      {uploading && <p role="status">Nahrávam súbor…</p>}
       {error && <p role="alert" className="quiz-error">{error}</p>}
     </fieldset>
   )
@@ -315,7 +315,7 @@ function QuestionEditor({ draft, update, uploading, setUploading, applyUpload }:
   update: (next: QuestionDraft) => void
   uploading: boolean
   setUploading: (uploading: boolean) => void
-  applyUpload: (url: string, afterReveal: boolean) => void
+  applyUpload: (url: string, presentation: QuestionDraft['presentation'], afterReveal: boolean) => void
 }) {
   function field(label: string, key: 'round' | 'category' | 'time' | 'url' | 'start' | 'end' | 'guidance', type = 'text') {
     return <label>{label}<input type={type} value={draft[key]} onChange={(event) => update({ ...draft, [key]: event.target.value })} /></label>
@@ -357,7 +357,6 @@ function QuestionEditor({ draft, update, uploading, setUploading, applyUpload }:
       </label>
       {group('Hudobná ukážka', <>
         {field('Priamy odkaz na klip', 'url', 'url')}
-        <AudioUpload uploading={uploading} setUploading={setUploading} onUploaded={(url) => applyUpload(url, false)} />
         {field('Začiatok (sekundy alebo mm:ss)', 'start')}
         {field('Koniec (sekundy alebo mm:ss)', 'end')}
         <label>Prehrať
@@ -369,12 +368,16 @@ function QuestionEditor({ draft, update, uploading, setUploading, applyUpload }:
           </select>
         </label>
         <label>Spôsob prehrávania
-          <select value={draft.presentation} onChange={(event) => update({
+          <select value={draft.presentation} disabled={uploading} onChange={(event) => update({
             ...draft, presentation: event.target.value === 'audio' ? 'audio' : 'video',
           })}>
             <option value="video">Video</option><option value="audio">Zvuk</option>
           </select>
         </label>
+        {draft.presentation === 'video' && <MediaUpload kind="video" uploading={uploading}
+          setUploading={setUploading} onUploaded={(url) => applyUpload(url, 'video', false)} />}
+        <MediaUpload kind="audio" uploading={uploading}
+          setUploading={setUploading} onUploaded={(url) => applyUpload(url, 'audio', false)} />
         {draft.presentation === 'audio' && <p className="quiz-muted">
           Pre ukážku bez obrazu použi priamy mediálny odkaz. YouTube sa prehráva iba s viditeľným prehrávačom.
         </p>}
@@ -386,7 +389,7 @@ function QuestionEditor({ draft, update, uploading, setUploading, applyUpload }:
           } })}>Pridať ukážku po odhalení</button>}
       </>)}
       {draft.revealClip && <RevealClipEditor clip={draft.revealClip} uploading={uploading} setUploading={setUploading}
-        onUploaded={(url) => applyUpload(url, true)}
+        onUploaded={(url, presentation) => applyUpload(url, presentation, true)}
         onChange={(revealClip) => update({ ...draft, revealClip })} />}
     </div>
   )
@@ -394,14 +397,14 @@ function QuestionEditor({ draft, update, uploading, setUploading, applyUpload }:
 
 function RevealClipEditor({ clip, onChange, uploading, setUploading, onUploaded }: {
   clip: NonNullable<QuestionDraft['revealClip']>; onChange: (clip: QuestionDraft['revealClip']) => void
-  uploading: boolean; setUploading: (uploading: boolean) => void; onUploaded: (url: string) => void
+  uploading: boolean; setUploading: (uploading: boolean) => void
+  onUploaded: (url: string, presentation: QuestionDraft['presentation']) => void
 }) {
   return <fieldset className="quiz-fields quiz-question-group">
     <legend>Ukážka po odhalení odpovede</legend>
     <label>Odkaz na klip po odhalení
       <input type="url" value={clip.url} onChange={(event) => onChange({ ...clip, url: event.target.value })} />
     </label>
-    <AudioUpload uploading={uploading} setUploading={setUploading} onUploaded={onUploaded} />
     <label>Začiatok klipu po odhalení (sekundy alebo mm:ss)
       <input value={clip.start} onChange={(event) => onChange({ ...clip, start: event.target.value })} />
     </label>
@@ -409,12 +412,16 @@ function RevealClipEditor({ clip, onChange, uploading, setUploading, onUploaded 
       <input value={clip.end} onChange={(event) => onChange({ ...clip, end: event.target.value })} />
     </label>
     <label>Spôsob prehrávania po odhalení
-      <select value={clip.presentation} onChange={(event) => onChange({
+      <select value={clip.presentation} disabled={uploading} onChange={(event) => onChange({
         ...clip, presentation: event.target.value === 'audio' ? 'audio' : 'video',
       })}>
         <option value="video">Video</option><option value="audio">Zvuk</option>
       </select>
     </label>
+    {clip.presentation === 'video' && <MediaUpload kind="video" uploading={uploading}
+      setUploading={setUploading} onUploaded={(url) => onUploaded(url, 'video')} />}
+    <MediaUpload kind="audio" uploading={uploading}
+      setUploading={setUploading} onUploaded={(url) => onUploaded(url, 'audio')} />
     <button type="button" className="button quiz-secondary" disabled={uploading}
       onClick={() => onChange(undefined)}>Odstrániť ukážku po odhalení</button>
   </fieldset>

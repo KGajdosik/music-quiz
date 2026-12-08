@@ -1,7 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { audioStorage, audioStorageConfigured } from './audioStorage'
 
-export function AudioUpload({ onUploaded, uploading, setUploading }: {
+export function MediaUpload({ kind, onUploaded, uploading, setUploading }: {
+  kind: 'audio' | 'video'
   onUploaded: (url: string) => void
   uploading: boolean
   setUploading: (uploading: boolean) => void
@@ -12,6 +13,7 @@ export function AudioUpload({ onUploaded, uploading, setUploading }: {
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
+  const video = kind === 'video'
 
   useEffect(() => {
     if (!open) return
@@ -50,11 +52,11 @@ export function AudioUpload({ onUploaded, uploading, setUploading }: {
     setNotice('')
     setError('')
     try {
-      const [client, { uploadQuizAudio }] = await Promise.all([audioStorage(), import('./supabaseAudio')])
-      onUploaded(await uploadQuizAudio(client, file))
-      setNotice('Zvuk je nahratý. Ulož kvíz, aby sa odkaz zachoval.')
+      const [client, { uploadQuizMedia }] = await Promise.all([audioStorage(), import('./supabaseAudio')])
+      onUploaded(await uploadQuizMedia(client, file, kind))
+      setNotice(`${video ? 'Video je nahraté' : 'Zvuk je nahratý'}. Ulož kvíz, aby sa odkaz zachoval.`)
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Zvuk sa nepodarilo nahrať.')
+      setError(cause instanceof Error ? cause.message : 'Súbor sa nepodarilo nahrať.')
     } finally {
       setUploading(false)
     }
@@ -62,8 +64,8 @@ export function AudioUpload({ onUploaded, uploading, setUploading }: {
 
   if (!audioStorageConfigured) return null
   return <details onToggle={(event) => { if (event.currentTarget.open) setOpen(true) }}>
-    <summary>Nahrať zvukový súbor</summary>
-    <p className="quiz-muted">Súbor si môže prehrať každý s odkazom. Nahraj iba zvuk, ktorý smieš zdieľať.</p>
+    <summary>{video ? 'Nahrať video súbor' : 'Nahrať zvukový súbor'}</summary>
+    <p className="quiz-muted">Súbor si môže prehrať každý s odkazom. Nahraj iba súbor, ktorý smieš zdieľať.</p>
     {signedIn === undefined && !error && <p role="status">Overujem prístup k úložisku…</p>}
     {signedIn === false && <form onSubmit={(event) => void sendLink(event)}>
       <label>Schválený e-mail hostiteľa
@@ -72,8 +74,8 @@ export function AudioUpload({ onUploaded, uploading, setUploading }: {
       <button className="button quiz-secondary" disabled={busy}>Poslať prihlasovací odkaz</button>
     </form>}
     {signedIn && <>
-      <label>Zvukový súbor (MP3, WAV, M4A alebo OGG, max. 10 MB)
-        <input type="file" accept=".mp3,.wav,.m4a,.ogg" disabled={uploading} onChange={(event) => {
+      <label>{video ? 'Video súbor (MP4 alebo WebM, max. 10 MB)' : 'Zvukový súbor (MP3, WAV, M4A alebo OGG, max. 10 MB)'}
+        <input type="file" accept={video ? '.mp4,.webm' : '.mp3,.wav,.m4a,.ogg'} disabled={uploading} onChange={(event) => {
           const file = event.currentTarget.files?.[0]
           event.currentTarget.value = ''
           if (file) void upload(file)

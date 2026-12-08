@@ -12,7 +12,7 @@ Logo **Song Club** ťa vždy vráti na úvodný prehľad. Pred odchodom z editor
 
 V časti **Hudobná ukážka** vlož verejný priamy odkaz na mediálny súbor (používaj HTTPS) alebo video YouTube. YouTube je dostupný iba po odhalení; platí to aj pre staré uložené kvízy. Odkazy na výsledky vyhľadávania YouTube nie sú klipy. Nastav **Začiatok**, **Koniec** a fázu prehrávania. Ak chceš ukážku v oboch fázach, nastav prvú na **Počas otázky** a vyber **Pridať ukážku po odhalení**. Editor skopíruje pôvodný odkaz a časy; v druhej ukážke ich môžeš nezávisle zmeniť. Ak začiatok chýba, použije sa 0 s; bez konca sa použije 15 s od začiatku.
 
-Ak je nakonfigurované Supabase úložisko, pri každej ukážke je možnosť **Nahrať zvukový súbor** (MP3, WAV, M4A alebo OGG, do 10 MB). Schválený hostiteľ otvorí prihlasovací e-mailový odkaz v novej karte toho istého prehliadača, aby nezatvoril rozpracovaný editor. Nahraný súbor má náhodný názov; jeho verejný odkaz sa doplní do editora. Hráči nepotrebujú Supabase účet. Nahraj iba zvuk, ktorý smieš zdieľať. Odstránenie klipu z kvízu nemaže súbor zo Storage; nepoužívané súbory môže správca odstrániť v Supabase Dashboarde.
+Ak je nakonfigurované Supabase úložisko, pri každej ukážke (aj po odhalení) vyber **Video**, aby sa zobrazilo **Nahrať video súbor** (MP4 alebo WebM). Možnosť **Nahrať zvukový súbor** (MP3, WAV, M4A alebo OGG) zostáva dostupná a prepne ukážku na **Zvuk**. Limit je 10 MB na súbor. Pre čo najlepšiu kompatibilitu na telefónoch použi MP4 s obrazom H.264 a zvukom AAC. Schválený hostiteľ otvorí prihlasovací e-mailový odkaz v novej karte toho istého prehliadača, aby nezatvoril rozpracovaný editor. Nahraný súbor má náhodný názov; jeho verejný odkaz sa doplní do editora. Hráči nepotrebujú Supabase účet. Nahraj iba súbory, ktoré smieš zdieľať. Odstránenie klipu z kvízu nemaže súbor zo Storage; nepoužívané súbory môže správca odstrániť v Supabase Dashboarde.
 
 ## Živá hra
 
@@ -134,9 +134,9 @@ Pri vydaní verzie s prehrávaním klipov najprv nasaď nové databázové pravi
 
 Tieto hodnoty sú verejnou konfiguráciou webového klienta a po zostavení sú viditeľné v prehliadači. Nikdy sem nevkladaj prihlasovacie tokeny ani kľúče účtu služby. Pri lokálnom vývoji používaj demo konfiguráciu a emulátory.
 
-### Voliteľné nahrávanie zvuku cez Supabase
+### Voliteľné nahrávanie zvuku a videa cez Supabase
 
-1. V samostatnom Supabase projekte vytvor verejný bucket `quiz-audio`, nastav limit 10 MB a povoľ `audio/*`. Nepovoľ anonymné pridávanie, prepisovanie ani mazanie súborov. V pravidle Storage povoľ `INSERT` na `storage.objects` iba pre tento bucket a zoznam schválených `auth.uid()`.
+1. V samostatnom Supabase projekte vytvor verejný bucket `quiz-audio` alebo použi existujúci. Nastav limit 10 MB a v zozname povolených MIME typov ponechaj `audio/*` a pridaj `video/mp4` a `video/webm`. Nepovoľ anonymné pridávanie, prepisovanie ani mazanie súborov. V pravidle Storage povoľ `INSERT` na `storage.objects` iba pre tento bucket a zoznam schválených `auth.uid()`.
 2. Pozvi schválené účty cez **Authentication → Users** a vypni verejnú registráciu aj anonymné prihlasovanie v Supabase. V **Authentication → URL Configuration** nastav **Site URL** a povolený redirect na presnú adresu aplikácie vrátane koncovej lomky. Pre lokálnu skúšku použi oddelený testovací projekt a príslušnú lokálnu adresu.
 3. V **GitHub Actions → Variables** nastav `VITE_SUPABASE_URL` a `VITE_SUPABASE_PUBLISHABLE_KEY` (verejný kľúč začínajúci `sb_publishable_`). Ak premenné chýbajú, editor ponúka priame odkazy bez nahrávania. Supabase Data API aplikácia nepoužíva. Nikdy nezadávaj service-role alebo secret kľúč.
 
