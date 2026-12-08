@@ -312,7 +312,7 @@ function HostGame({ code, meta, connected, offset }: { code: string; meta: RoomM
         <p className="eyebrow">{phaseLabel(state.phase)}</p>
         {state.phase === 'answering' && <HostClock state={state} offset={offset} />}
         {(state.phase === 'revealed' || state.phase === 'leaderboard' || state.phase === 'finished') &&
-          <Podium profiles={profiles.value} live={live.value} final={state.phase === 'finished'} />}
+          <HostStandings profiles={profiles.value} live={live.value} phase={state.phase} />}
         {state.question && current && <>
           {state.phase === 'preview' ? (
             <p>Pripájanie je uzavreté. Otázka {state.index + 1} / {meta.questionCount} sa zobrazí po spustení časovača.</p>
@@ -400,22 +400,34 @@ function phaseLabel(phase: GameState['phase']) {
   }[phase]
 }
 
-function Podium({ profiles, live, final }: { profiles: Record<string, Profile> | null; live: LiveGame | null; final: boolean }) {
-  const leaders = rankPlayers(profiles ?? {}, live?.scores ?? {}).slice(0, 3)
-  return <section className="game-podium" aria-labelledby="game-podium-title">
-    <h2 id="game-podium-title">{final ? 'Konečné poradie' : 'Stupne víťazov'}</h2>
-    {leaders.length === 0 ? <p>Zatiaľ nie sú žiadne výsledky.</p> : (
-      <ol className="game-podium-steps" role="list">{leaders.map(({ uid, name, points, place }) => (
-        <li key={uid} value={place} data-place={place}>
-          <strong className="game-podium-name">{name}</strong>
-          <div className="game-podium-pillar">
-            <span className="game-podium-medal">{place}.</span>
-            <strong>{points} b.</strong>
-          </div>
-        </li>
+function HostStandings({ profiles, live, phase }: {
+  profiles: Record<string, Profile> | null; live: LiveGame | null; phase: 'revealed' | 'leaderboard' | 'finished'
+}) {
+  const ranked = rankPlayers(profiles ?? {}, live?.scores ?? {})
+  const leaders = ranked.slice(0, 3)
+  const remaining = phase === 'leaderboard' ? ranked.slice(3) : []
+  return <>
+    <section className="game-podium" aria-labelledby="game-podium-title">
+      <h2 id="game-podium-title">{phase === 'finished' ? 'Konečné poradie' : 'Stupne víťazov'}</h2>
+      {leaders.length === 0 ? <p>Zatiaľ nie sú žiadne výsledky.</p> : (
+        <ol className="game-podium-steps" role="list">{leaders.map(({ uid, name, points, place }) => (
+          <li key={uid} value={place} data-place={place}>
+            <strong className="game-podium-name">{name}</strong>
+            <div className="game-podium-pillar">
+              <span className="game-podium-medal">{place}.</span>
+              <strong>{points} b.</strong>
+            </div>
+          </li>
+        ))}</ol>
+      )}
+    </section>
+    {remaining.length > 0 && <section className="game-standings" aria-labelledby="game-standings-title">
+      <h3 id="game-standings-title">Ďalšie umiestnenia</h3>
+      <ol role="list">{remaining.map(({ uid, name, points, place }) => (
+        <li key={uid} value={place}><span>{place}.</span><span>{name}</span><strong>{points} b.</strong></li>
       ))}</ol>
-    )}
-  </section>
+    </section>}
+  </>
 }
 
 function PlayerGame({ code, uid, name, connected, offset, joining }: {

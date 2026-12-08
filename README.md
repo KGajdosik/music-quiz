@@ -21,7 +21,7 @@ Ak je nakonfigurované Supabase úložisko, pri každej ukážke je možnosť **
 3. Klikni na **Spustiť kvíz**. Noví hráči sa už nepripoja, ale otázka ani možnosti sa ešte nezobrazia. Prvú otázku zobrazí obom stranám až spustenie časovača, samostatne alebo spolu s ukážkou.
 4. Po každom odhalení sa pripočítajú body a hostiteľ hneď uvidí prvých troch hráčov na stupňoch víťazov. Hráč na svojom zariadení vidí len vlastné body a umiestnenie, aj na konci hry. Pri remíze sa zobrazí rovnaké miesto. Tlačidlom **Ďalšia otázka a časovač** zobrazíš ďalšiu otázku a spustíš odpovedanie. Ak má ukážku na prehratie počas otázky, môžeš ju najprv otvoriť cez **Pripraviť ďalšiu otázku**.
 
-Fialové tlačidlo **Zobraziť poradie** (pri prechode medzi kolami **Poradie po kole**) zobrazí stupne víťazov samostatne: prvý hráč je v strede, druhý vľavo a tretí vpravo.
+Fialové tlačidlo **Zobraziť poradie** (pri prechode medzi kolami **Poradie po kole**) zobrazí stupne víťazov a pod nimi riadky s umiestnením, menom a bodmi ostatných hráčov. Tieto riadky sú viditeľné iba po otvorení priebežného poradia.
 
 Na obrazovke hráča má každá možnosť vlastnú farbu a písmeno A–H. Pri otázke s jednou správnou možnosťou ťuknutie odpoveď hneď odošle a uzamkne. Pri otázke s viacerými správnymi možnosťami hráč najprv vyberie celú sadu a potom ju potvrdí. Výber označí fajka, správnosť až po odhalení text „✓ správne“.
 

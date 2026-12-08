@@ -202,6 +202,31 @@
   font-weight: 800;
 }
 
+.game-standings {
+  margin-block: 1rem;
+}
+
+.game-standings ol {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.game-standings li {
+  display: grid;
+  grid-template-columns: minmax(2ch, auto) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.65rem 0.8rem;
+  border: 1px solid #75639d;
+  border-radius: 0.5rem;
+  background: var(--surface-raised);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
 .game-clip {
   display: grid;
   justify-items: start;
