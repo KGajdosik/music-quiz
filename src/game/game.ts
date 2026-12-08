@@ -117,7 +117,7 @@ export function advanceGame(
     case 'clip-video':
     case 'clip-audio': {
       if (state.clip) return
-      const clip = clipForPhase(quiz.questions[state.index]?.media, state.phase)
+      const clip = clipForPhase(quiz.questions[state.index], state.phase)
       if (!clip || clip.provider === 'none' || (clip.provider === 'youtube' && action === 'clip-audio')) return
       return { ...live, state: { ...state, revision, clip: { ...clip, presentation: action === 'clip-audio' ? 'audio' : 'video' } } }
     }

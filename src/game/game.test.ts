@@ -63,10 +63,27 @@ describe('game progression', () => {
 
   it('defaults incomplete ranges and does not publish a search or invalid source URL', () => {
     const media = { provider: 'youtube', playbackStage: 'duringQuestion', presentation: 'video', startSeconds: 6 } as const
-    expect(liveClip({ ...media, url: 'https://www.youtube.com/watch?v=M7lc1UVf-VE' }, 'duringQuestion'))
-      .toMatchObject({ provider: 'youtube', start: 6, end: 21 })
+    const legacy = { ...media, url: 'https://www.youtube.com/watch?v=M7lc1UVf-VE' }
+    expect(liveClip(legacy, 'duringQuestion')).toBeUndefined()
+    expect(liveClip(legacy, 'afterReveal')).toMatchObject({ provider: 'youtube', start: 6, end: 21 })
     expect(liveClip({ ...media, url: 'https://www.youtube.com/results?search_query=test' }, 'duringQuestion'))
       .toEqual({ provider: 'none', stage: 'duringQuestion', presentation: 'video' })
+  })
+
+  it('publishes separate sources for the same question without disclosing the reveal source early', () => {
+    const quiz = { speedBonus: false, questions: [{ ...question,
+      media: { provider: 'direct', url: 'https://example.com/first.mp3', playbackStage: 'duringQuestion', presentation: 'audio' },
+      revealMedia: { provider: 'direct', url: 'https://example.com/second.mp3', playbackStage: 'afterReveal', presentation: 'audio' },
+    }] } satisfies Parameters<typeof advanceGame>[1]
+    const preview = advanceGame({ state: initialState }, quiz, 'question', 0)!
+    const playing = advanceGame(preview, quiz, 'clip-audio', 0)!
+    expect(playing.state.clip).toMatchObject({ url: 'https://example.com/first.mp3' })
+    expect(JSON.stringify(playing)).not.toContain('second.mp3')
+    const open = advanceGame(playing, quiz, 'open', 1)!
+    const locked = advanceGame(open, quiz, 'lock', 0)!
+    const revealed = advanceGame(locked, quiz, 'reveal', 0)!
+    expect(advanceGame(revealed, quiz, 'clip-audio', 0)?.state.clip)
+      .toMatchObject({ url: 'https://example.com/second.mp3' })
   })
 
   it('ranks by accuracy then reliable response time and preserves exact ties', () => {

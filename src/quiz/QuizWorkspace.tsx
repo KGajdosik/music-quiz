@@ -1,7 +1,8 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import type { Sheet } from 'read-excel-file/browser'
+import { AudioUpload } from './AudioUpload'
 import { listQuizzes, saveQuiz } from './library'
-import { editQuestion, newQuestion, validateQuestion, type QuestionDraft, type Quiz, type QuizQuestion } from './model'
+import { editQuestion, mediaKind, newQuestion, validateQuestion, type QuestionDraft, type Quiz, type QuizQuestion } from './model'
 import { columnFields, detectMapping, importQuestions, inferColumns, readWorkbook, usableMapping, type ColumnMap, type SheetMapping } from './workbook'
 import './quiz.css'
 
@@ -204,11 +205,13 @@ function QuizEditor({ initial, onSave }: { initial: Draft; onSave: (quiz: Quiz) 
   const [skipped, setSkipped] = useState<string[]>([])
   const [editing, setEditing] = useState(initial.questions.length === 1 ? initial.questions[0].id : '')
   const [saving, setSaving] = useState(false)
+  const [uploading, setUploading] = useState(false)
   const [error, setError] = useState('')
   const rows = questions.map((draft, index) => ({ draft, skipped: skipped.includes(draft.id), ...validateQuestion(draft, index + 1) }))
   const selected = rows.filter((row) => !row.skipped)
   const invalid = selected.filter((row) => row.errors.length).length
-  const mediaCount = selected.filter(({ question }) => question?.media && question.media.provider !== 'none').length
+  const mediaCount = selected.filter(({ question }) =>
+    [question?.media, question?.revealMedia].some((media) => media && media.provider !== 'none')).length
   const categories = [...new Set(selected.map(({ draft }) => draft.category.trim()).filter(Boolean))]
 
   async function save() {
@@ -228,6 +231,9 @@ function QuizEditor({ initial, onSave }: { initial: Draft; onSave: (quiz: Quiz) 
     }
   }
 
+  const updateQuestion = (id: string, change: (current: QuestionDraft) => QuestionDraft) =>
+    setQuestions((current) => current.map((question) => question.id === id ? change(question) : question))
+
   return (
     <fieldset className="quiz-editor" disabled={saving} aria-label="Upraviť kvíz">
       <div className="quiz-panel quiz-fields">
@@ -246,19 +252,23 @@ function QuizEditor({ initial, onSave }: { initial: Draft; onSave: (quiz: Quiz) 
           return (
             <li key={draft.id} className="quiz-panel quiz-row">
               <div className="quiz-toolbar">
-                <button className="quiz-row-title" type="button" aria-expanded={isEditing}
+                <button className="quiz-row-title" type="button" aria-expanded={isEditing} disabled={uploading}
                   onClick={() => setEditing(isEditing ? '' : draft.id)}>
                   <span>{rowLabel} · {isSkipped ? 'Preskočené' : errors.length ? 'Treba opraviť' : warnings.length ? 'Na kontrolu' : 'V poriadku'}</span>
                   {draft.prompt || 'Bez textu otázky'}
                 </button>
-                <button className="button quiz-secondary" type="button" aria-label={`${isSkipped ? 'Obnoviť' : 'Preskočiť'}: ${rowLabel}`}
+                <button className="button quiz-secondary" type="button" disabled={uploading}
+                  aria-label={`${isSkipped ? 'Obnoviť' : 'Preskočiť'}: ${rowLabel}`}
                   onClick={() => setSkipped((current) => isSkipped ? current.filter((id) => id !== draft.id) : [...current, draft.id])}>
                   {isSkipped ? 'Obnoviť' : 'Preskočiť'}
                 </button>
               </div>
-              {isEditing && <QuestionEditor draft={draft} update={(next) => {
-                setQuestions((current) => current.map((question) => question.id === draft.id ? next : question))
-              }} />}
+              {isEditing && <QuestionEditor draft={draft} update={(next) => updateQuestion(draft.id, () => next)}
+                uploading={uploading} setUploading={setUploading} applyUpload={(url, afterReveal) => {
+                  updateQuestion(draft.id, (current) => afterReveal
+                    ? current.revealClip ? { ...current, revealClip: { ...current.revealClip, url, presentation: 'audio' } } : current
+                    : { ...current, url, presentation: 'audio' })
+                }} />}
               {errors.length > 0 && <ul className="quiz-error quiz-issues">{errors.map((message) => <li key={message}>{message}</li>)}</ul>}
               {warnings.length > 0 && <ul className="quiz-muted quiz-issues">{warnings.map((message) => <li key={message}>{message}</li>)}</ul>}
             </li>
@@ -266,21 +276,28 @@ function QuizEditor({ initial, onSave }: { initial: Draft; onSave: (quiz: Quiz) 
         })}
       </ol>
       <div className="quiz-actions">
-        <button className="button quiz-secondary" type="button" onClick={() => {
+        <button className="button quiz-secondary" type="button" disabled={uploading} onClick={() => {
           const question = newQuestion()
           setQuestions([...questions, question])
           setEditing(question.id)
         }}>Pridať otázku</button>
-        <button className="button button-primary" type="button" onClick={() => void save()}>
+        <button className="button button-primary" type="button" disabled={uploading} onClick={() => void save()}>
           {saving ? 'Ukladám…' : 'Uložiť kvíz'}
         </button>
       </div>
+      {uploading && <p role="status">Nahrávam zvuk…</p>}
       {error && <p role="alert" className="quiz-error">{error}</p>}
     </fieldset>
   )
 }
 
-function QuestionEditor({ draft, update }: { draft: QuestionDraft; update: (next: QuestionDraft) => void }) {
+function QuestionEditor({ draft, update, uploading, setUploading, applyUpload }: {
+  draft: QuestionDraft
+  update: (next: QuestionDraft) => void
+  uploading: boolean
+  setUploading: (uploading: boolean) => void
+  applyUpload: (url: string, afterReveal: boolean) => void
+}) {
   function field(label: string, key: 'round' | 'category' | 'time' | 'url' | 'start' | 'end' | 'guidance', type = 'text') {
     return <label>{label}<input type={type} value={draft[key]} onChange={(event) => update({ ...draft, [key]: event.target.value })} /></label>
   }
@@ -321,13 +338,15 @@ function QuestionEditor({ draft, update }: { draft: QuestionDraft; update: (next
       </label>
       {group('Hudobná ukážka', <>
         {field('Priamy odkaz na klip', 'url', 'url')}
+        <AudioUpload uploading={uploading} setUploading={setUploading} onUploaded={(url) => applyUpload(url, false)} />
         {field('Začiatok (sekundy alebo mm:ss)', 'start')}
         {field('Koniec (sekundy alebo mm:ss)', 'end')}
         <label>Prehrať
-          <select value={draft.stage} onChange={(event) => update({
+          <select value={mediaKind(draft.url) === 'youtube' ? 'afterReveal' : draft.stage} onChange={(event) => update({
             ...draft, stage: event.target.value === 'afterReveal' ? 'afterReveal' : 'duringQuestion',
           })}>
-            <option value="duringQuestion">Počas otázky</option><option value="afterReveal">Po odhalení odpovede</option>
+            <option value="duringQuestion" disabled={mediaKind(draft.url) === 'youtube'}>Počas otázky</option>
+            <option value="afterReveal" disabled={!!draft.revealClip && mediaKind(draft.url) !== 'youtube'}>Po odhalení odpovede</option>
           </select>
         </label>
         <label>Spôsob prehrávania
@@ -341,7 +360,43 @@ function QuestionEditor({ draft, update }: { draft: QuestionDraft; update: (next
           Pre ukážku bez obrazu použi priamy mediálny odkaz. YouTube sa prehráva iba s viditeľným prehrávačom.
         </p>}
         {field('Pokyny k médiám', 'guidance')}
+        {mediaKind(draft.url) === 'youtube' && <p className="quiz-muted">YouTube je dostupný iba po odhalení odpovede.</p>}
+        {!draft.revealClip && draft.stage === 'duringQuestion' && mediaKind(draft.url) !== 'youtube' &&
+          <button type="button" className="button quiz-secondary" onClick={() => update({ ...draft, revealClip: {
+            url: draft.url, start: draft.start, end: draft.end, presentation: draft.presentation,
+          } })}>Pridať ukážku po odhalení</button>}
       </>)}
+      {draft.revealClip && <RevealClipEditor clip={draft.revealClip} uploading={uploading} setUploading={setUploading}
+        onUploaded={(url) => applyUpload(url, true)}
+        onChange={(revealClip) => update({ ...draft, revealClip })} />}
     </div>
   )
+}
+
+function RevealClipEditor({ clip, onChange, uploading, setUploading, onUploaded }: {
+  clip: NonNullable<QuestionDraft['revealClip']>; onChange: (clip: QuestionDraft['revealClip']) => void
+  uploading: boolean; setUploading: (uploading: boolean) => void; onUploaded: (url: string) => void
+}) {
+  return <fieldset className="quiz-fields quiz-question-group">
+    <legend>Ukážka po odhalení odpovede</legend>
+    <label>Odkaz na klip po odhalení
+      <input type="url" value={clip.url} onChange={(event) => onChange({ ...clip, url: event.target.value })} />
+    </label>
+    <AudioUpload uploading={uploading} setUploading={setUploading} onUploaded={onUploaded} />
+    <label>Začiatok klipu po odhalení (sekundy alebo mm:ss)
+      <input value={clip.start} onChange={(event) => onChange({ ...clip, start: event.target.value })} />
+    </label>
+    <label>Koniec klipu po odhalení (sekundy alebo mm:ss)
+      <input value={clip.end} onChange={(event) => onChange({ ...clip, end: event.target.value })} />
+    </label>
+    <label>Spôsob prehrávania po odhalení
+      <select value={clip.presentation} onChange={(event) => onChange({
+        ...clip, presentation: event.target.value === 'audio' ? 'audio' : 'video',
+      })}>
+        <option value="video">Video</option><option value="audio">Zvuk</option>
+      </select>
+    </label>
+    <button type="button" className="button quiz-secondary" disabled={uploading}
+      onClick={() => onChange(undefined)}>Odstrániť ukážku po odhalení</button>
+  </fieldset>
 }

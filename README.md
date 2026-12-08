@@ -8,7 +8,9 @@ Mobilná aplikácia na prípravu a hranie živých hudobných kvízov. Hostiteľ
 - **Importovať XLSX**: vyber hárok „Otázky pre Kahoot“ alebo súbor zo šablóny AhaSlides. Ak sa hlavička nedá spoľahlivo rozpoznať, priraď stĺpce ručne. V náhľade môžeš opraviť, preskočiť alebo obnoviť jednotlivé otázky.
 - **Moje kvízy**: otvor a uprav uložené kvízy. Sú uložené len v databáze IndexedDB tohto prehliadača; nesynchronizujú sa medzi zariadeniami. Súbor Excel sa nikam nenahráva.
 
-Odkazy na výsledky vyhľadávania YouTube nie sú klipy. V časti **Hudobná ukážka** vlož priamy odkaz na video YouTube alebo verejný mediálny súbor (na webe používaj HTTPS). Nastav **Začiatok**, **Koniec** a fázu prehrávania. Ak začiatok chýba, použije sa 0 s; bez konca sa použije 15 s od začiatku.
+V časti **Hudobná ukážka** vlož verejný priamy odkaz na mediálny súbor (používaj HTTPS) alebo video YouTube. YouTube je dostupný iba po odhalení; platí to aj pre staré uložené kvízy. Odkazy na výsledky vyhľadávania YouTube nie sú klipy. Nastav **Začiatok**, **Koniec** a fázu prehrávania. Ak chceš ukážku v oboch fázach, nastav prvú na **Počas otázky** a vyber **Pridať ukážku po odhalení**. Editor skopíruje pôvodný odkaz a časy; v druhej ukážke ich môžeš nezávisle zmeniť. Ak začiatok chýba, použije sa 0 s; bez konca sa použije 15 s od začiatku.
+
+Ak je nakonfigurované Supabase úložisko, pri každej ukážke je možnosť **Nahrať zvukový súbor** (MP3, WAV, M4A alebo OGG, do 10 MB). Schválený hostiteľ otvorí prihlasovací e-mailový odkaz v novej karte toho istého prehliadača, aby nezatvoril rozpracovaný editor. Nahraný súbor má náhodný názov; jeho verejný odkaz sa doplní do editora. Hráči nepotrebujú Supabase účet. Nahraj iba zvuk, ktorý smieš zdieľať. Odstránenie klipu z kvízu nemaže súbor zo Storage; nepoužívané súbory môže správca odstrániť v Supabase Dashboarde.
 
 ## Živá hra
 
@@ -80,6 +82,7 @@ Ak už máš Google Chrome, môžeš namiesto inštalácie testovacieho Chromium
 - React a Vite s TypeScriptom tvoria klientsku aplikáciu.
 - `read-excel-file` načítava zošity `.xlsx` v prehliadači. Vitest overuje mapovanie a validáciu otázok.
 - Firebase Web SDK inicializuje Firebase Authentication a Realtime Database z premenných `VITE_FIREBASE_*`.
+- Supabase JS SDK používa editor na voliteľné prihlasovanie hostiteľa a nahrávanie zvuku do Supabase Storage.
 - Firebase CLI je vývojová závislosť potrebná na spustenie lokálnych Authentication, Realtime Database a Hosting emulátorov.
 
 Verzie závislostí sú presne pripnuté a zaznamenané v `package-lock.json`. V prehliadači sa nenačítavajú analytické služby ani externé fonty.
@@ -114,3 +117,11 @@ Statický náhľad nepotrebuje Firebase konfiguráciu. Ručný editor, import a 
 Pri vydaní verzie s prehrávaním klipov najprv nasaď nové databázové pravidlá (krok 3), až potom zverejni frontend. Pravidlá naďalej podporujú aj kvízy bez klipov.
 
 Tieto hodnoty sú verejnou konfiguráciou webového klienta a po zostavení sú viditeľné v prehliadači. Nikdy sem nevkladaj prihlasovacie tokeny ani kľúče účtu služby. Pri lokálnom vývoji používaj demo konfiguráciu a emulátory.
+
+### Voliteľné nahrávanie zvuku cez Supabase
+
+1. V samostatnom Supabase projekte vytvor verejný bucket `quiz-audio`, nastav limit 10 MB a povoľ `audio/*`. Nepovoľ anonymné pridávanie, prepisovanie ani mazanie súborov. V pravidle Storage povoľ `INSERT` na `storage.objects` iba pre tento bucket a zoznam schválených `auth.uid()`.
+2. Pozvi schválené účty cez **Authentication → Users** a vypni verejnú registráciu aj anonymné prihlasovanie v Supabase. V **Authentication → URL Configuration** nastav **Site URL** a povolený redirect na presnú adresu aplikácie vrátane koncovej lomky. Pre lokálnu skúšku použi oddelený testovací projekt a príslušnú lokálnu adresu.
+3. V **GitHub Actions → Variables** nastav `VITE_SUPABASE_URL` a `VITE_SUPABASE_PUBLISHABLE_KEY` (verejný kľúč začínajúci `sb_publishable_`). Ak premenné chýbajú, editor ponúka priame odkazy bez nahrávania. Supabase Data API aplikácia nepoužíva. Nikdy nezadávaj service-role alebo secret kľúč.
+
+Predvolená e-mailová služba Supabase doručuje iba na adresy členov tímu projektu. Pozvanie používateľa v **Authentication → Users** ho nepridáva do tímu. Pre ostatných schválených hostiteľov nastav [vlastné SMTP](https://supabase.com/docs/guides/auth/auth-smtp) bez udeľovania administrátorského prístupu.

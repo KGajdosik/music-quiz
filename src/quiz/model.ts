@@ -2,6 +2,18 @@ export type PlaybackStage = 'duringQuestion' | 'afterReveal'
 export type Presentation = 'audio' | 'video'
 export const defaultClipSeconds = 15
 
+type QuestionMedia = {
+  provider: 'youtube' | 'direct' | 'none'
+  url?: string
+  startSeconds?: number
+  endSeconds?: number
+  playbackStage: PlaybackStage
+  presentation: Presentation
+  guidance?: string
+}
+
+type ClipDraft = { url: string; start: string; end: string; presentation: Presentation }
+
 export type QuizQuestion = {
   id: string
   order: number
@@ -14,20 +26,13 @@ export type QuizQuestion = {
   points: number
   speedBonus: boolean
   presenterNote?: string
-  media?: {
-    provider: 'youtube' | 'direct' | 'none'
-    url?: string
-    startSeconds?: number
-    endSeconds?: number
-    playbackStage: PlaybackStage
-    presentation: Presentation
-    guidance?: string
-  }
+  media?: QuestionMedia
+  revealMedia?: QuestionMedia
 }
 
 export type Quiz = { id: string; title: string; questions: QuizQuestion[] }
 
-export type QuestionDraft = {
+export type QuestionDraft = ClipDraft & {
   id: string
   sourceRow?: number
   prompt: string
@@ -38,12 +43,9 @@ export type QuestionDraft = {
   category: string
   note: string
   speedBonus: boolean
-  url: string
-  start: string
-  end: string
   stage: PlaybackStage
-  presentation: Presentation
   guidance: string
+  revealClip?: ClipDraft
 }
 
 export function newQuestion(): QuestionDraft {
@@ -55,15 +57,19 @@ export function newQuestion(): QuestionDraft {
 }
 
 export function editQuestion(question: QuizQuestion): QuestionDraft {
-  const { media } = question
+  const { media, revealMedia } = question
   return {
     id: question.id, prompt: question.prompt, options: question.options,
     correctIndexes: question.correctIndexes, time: String(question.timeLimitSeconds),
     round: String(question.round ?? ''), category: question.category ?? '',
     note: question.presenterNote ?? '', speedBonus: question.speedBonus,
     url: media?.url ?? '', start: String(media?.startSeconds ?? ''),
-    end: String(media?.endSeconds ?? ''), stage: media?.playbackStage ?? 'duringQuestion',
+    end: String(media?.endSeconds ?? ''), stage: media?.provider === 'youtube' ? 'afterReveal' : media?.playbackStage ?? 'duringQuestion',
     presentation: media?.presentation ?? 'video', guidance: media?.guidance ?? '',
+    revealClip: revealMedia && {
+      url: revealMedia.url ?? '', start: String(revealMedia.startSeconds ?? ''),
+      end: String(revealMedia.endSeconds ?? ''), presentation: revealMedia.presentation,
+    },
   }
 }
 
@@ -101,6 +107,36 @@ export function seconds(value: string): number | undefined {
   }
 }
 
+function validateMedia(
+  draft: ClipDraft, stage: PlaybackStage, guidance: string,
+  errors: string[], warnings: string[],
+): QuestionMedia | undefined {
+  const { presentation } = draft
+  const startSeconds = seconds(draft.start)
+  const endSeconds = seconds(draft.end)
+  const url = draft.url.trim()
+  const kind = mediaKind(url)
+  if ((draft.start.trim() && startSeconds === undefined) || (draft.end.trim() && endSeconds === undefined)
+    || (endSeconds !== undefined && endSeconds <= (startSeconds ?? 0))) {
+    errors.push('Zadaj platný začiatok a koniec klipu; koniec musí byť neskôr.')
+  }
+  if (kind === 'none') warnings.push('Chýba priamy odkaz na klip.')
+  if (kind === 'search') warnings.push('Odkaz vedie na vyhľadávanie YouTube. Vyber priamy odkaz na oficiálny klip.')
+  if (kind === 'invalid') warnings.push('Odkaz nie je rozpoznaný ako priamy odkaz na klip.')
+  if (kind === 'youtube' && stage === 'duringQuestion') warnings.push('Ukážka YouTube sa presunie po odhalení odpovede.')
+  if ((kind === 'youtube' || kind === 'direct') && (startSeconds === undefined || endSeconds === undefined)) {
+    warnings.push(`Časový rozsah klipu nie je úplný. Chýbajúci začiatok bude 0 s; ak chýba koniec, ukážka potrvá najviac ${defaultClipSeconds} s.`)
+  }
+  if (url || guidance || startSeconds !== undefined || endSeconds !== undefined
+    || stage !== 'duringQuestion' || presentation !== 'video') {
+    return {
+      provider: kind === 'youtube' || kind === 'direct' ? kind : 'none', url: url || undefined,
+      startSeconds, endSeconds, playbackStage: kind === 'youtube' ? 'afterReveal' : stage,
+      presentation, guidance: guidance.trim() || undefined,
+    }
+  }
+}
+
 export function validateQuestion(draft: QuestionDraft, order: number) {
   const errors: string[] = []
   const warnings: string[] = []
@@ -111,10 +147,6 @@ export function validateQuestion(draft: QuestionDraft, order: number) {
   const parsedTime = seconds(draft.time)
   const timeLimitSeconds = parsedTime ?? 20
   const round = draft.round.trim() ? Number(draft.round) : undefined
-  const startSeconds = seconds(draft.start)
-  const endSeconds = seconds(draft.end)
-  const url = draft.url.trim()
-  const kind = mediaKind(url)
 
   if (!prompt || prompt.length > 300) errors.push('Otázka musí mať 1 až 300 znakov.')
   if (options.length < 2 || options.length > 8) errors.push('Zadaj 2 až 8 možností.')
@@ -127,32 +159,24 @@ export function validateQuestion(draft: QuestionDraft, order: number) {
     errors.push('Čas na odpoveď musí byť kladný celý počet sekúnd.')
   }
   if (round !== undefined && (!Number.isSafeInteger(round) || round < 1)) errors.push('Kolo musí byť kladné celé číslo.')
-  if ((draft.start.trim() && startSeconds === undefined) || (draft.end.trim() && endSeconds === undefined)
-    || (endSeconds !== undefined && endSeconds <= (startSeconds ?? 0))) {
-    errors.push('Zadaj platný začiatok a koniec klipu; koniec musí byť neskôr.')
-  }
   if (!draft.time.trim()) warnings.push('Chýba čas na odpoveď; použije sa 20 sekúnd.')
   if (!draft.category.trim()) warnings.push('Chýba kategória.')
   if (!draft.note.trim()) warnings.push('Chýba poznámka pre hostiteľa.')
-  if (kind === 'none') warnings.push('Chýba priamy odkaz na klip.')
-  if (kind === 'search') warnings.push('Odkaz vedie na vyhľadávanie YouTube. Vyber priamy odkaz na oficiálny klip.')
-  if (kind === 'invalid') warnings.push('Odkaz nie je rozpoznaný ako priamy odkaz na klip.')
-  if ((kind === 'youtube' || kind === 'direct') && (startSeconds === undefined || endSeconds === undefined)) {
-    warnings.push(`Časový rozsah klipu nie je úplný. Chýbajúci začiatok bude 0 s; ak chýba koniec, ukážka potrvá najviac ${defaultClipSeconds} s.`)
+  const media = validateMedia(draft, draft.stage, draft.guidance, errors, warnings)
+  const revealErrors: string[] = []
+  const revealWarnings: string[] = []
+  const revealMedia = draft.revealClip && validateMedia(draft.revealClip, 'afterReveal', '', revealErrors, revealWarnings)
+  errors.push(...revealErrors.map((message) => `Ukážka po odhalení: ${message}`))
+  warnings.push(...revealWarnings.map((message) => `Ukážka po odhalení: ${message}`))
+  if (revealMedia && media?.playbackStage === 'afterReveal') {
+    errors.push('Pri dvoch ukážkach musí byť prvá počas otázky. Druhá sa prehrá po odhalení.')
   }
 
   const question: QuizQuestion | undefined = errors.length ? undefined : {
     id: draft.id, order, prompt, options, correctIndexes, timeLimitSeconds, round,
     category: draft.category.trim() || undefined, presenterNote: draft.note.trim() || undefined,
     points: 1000, speedBonus: draft.speedBonus,
-    media: url || draft.guidance || startSeconds !== undefined || endSeconds !== undefined
-      || draft.stage !== 'duringQuestion' || draft.presentation !== 'video'
-      ? {
-          provider: kind === 'youtube' || kind === 'direct' ? kind : 'none',
-          url: url || undefined, startSeconds, endSeconds, playbackStage: draft.stage,
-          presentation: draft.presentation, guidance: draft.guidance.trim() || undefined,
-        }
-      : undefined,
+    media, revealMedia,
   }
   return { errors, warnings, question }
 }

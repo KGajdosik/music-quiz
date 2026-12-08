@@ -267,7 +267,7 @@ function HostGame({ code, meta, connected, offset }: { code: string; meta: RoomM
   if (readError) return <p role="alert" className="quiz-error">{readError}</p>
   if (!state || !quiz.value) return <p role="status">Načítavam stav hry…</p>
   const current = quiz.value.questions[state.index]
-  const availableClip = clipForPhase(current?.media, state.phase)
+  const availableClip = clipForPhase(current, state.phase)
   const presentation = availableClip?.provider === 'youtube' ? 'video'
     : clipMode && clipMode.questionId === current?.id ? clipMode.mode : availableClip?.presentation ?? 'video'
   const next = quiz.value.questions[state.index + 1]

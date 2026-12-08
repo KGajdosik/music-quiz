@@ -32,7 +32,7 @@
             "openedAt": { ".validate": "newData.isNumber() && (data.exists() ? newData.val() === data.val() : newData.val() === now)" },
             "clip": {
               ".validate": "newData.hasChildren(['provider', 'stage', 'presentation']) && ((newData.child('stage').val() === 'duringQuestion' && (newData.parent().child('phase').val() === 'preview' || newData.parent().child('phase').val() === 'answering')) || (newData.child('stage').val() === 'afterReveal' && newData.parent().child('phase').val() === 'revealed')) && ((newData.child('provider').val() === 'none' && !newData.hasChild('url') && !newData.hasChild('start') && !newData.hasChild('end')) || ((newData.child('provider').val() === 'direct' || newData.child('provider').val() === 'youtube') && newData.hasChildren(['url', 'start', 'end'])))",
-              "provider": { ".validate": "newData.isString()" },
+              "provider": { ".validate": "newData.isString() && (newData.val() !== 'youtube' || newData.parent().child('stage').val() === 'afterReveal')" },
               "stage": { ".validate": "newData.isString()" },
               "presentation": { ".validate": "newData.val() === 'audio' || newData.val() === 'video'" },
               "url": { ".validate": "newData.isString() && newData.val().matches(/^https?:\\/\\/.+/)" },

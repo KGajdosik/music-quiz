@@ -132,6 +132,9 @@ describe.skipIf(!emulatorEnabled)('Realtime Database authorization', () => {
       const preview = advanceGame({ state: initialState }, withClip, 'question', 0)!
       const clip = { provider: 'direct', url, stage: 'afterReveal', presentation: 'video', start: 3, end: 7 }
       await denied(database(code, 'live', host.idToken, { state: { ...preview.state, clip } }))
+      await denied(database(code, 'live', host.idToken, { state: { ...preview.state, clip: {
+        ...clip, provider: 'youtube', url: 'https://youtu.be/M7lc1UVf-VE', stage: 'duringQuestion',
+      } } }))
       await write(preview)
       expect(await (await allowed(database(code, 'live', alice.idToken))).text()).not.toContain(url)
       const open = advanceGame(preview, withClip, 'open', 0)!

@@ -11,7 +11,7 @@ function enforceRange(element: HTMLMediaElement, start: number, end: number) {
 }
 
 export function ClipPlayer({ clip, autoPlay }: { clip: LiveClip; autoPlay: boolean }) {
-  if (clip.provider === 'none' || mediaKind(clip.url) !== clip.provider
+  if (clip.provider === 'none' || (clip.provider === 'youtube' && clip.stage !== 'afterReveal') || mediaKind(clip.url) !== clip.provider
     || !Number.isFinite(clip.start) || clip.start < 0 || !Number.isFinite(clip.end) || clip.end <= clip.start) {
     return <p className="quiz-muted">Hudobná ukážka nie je dostupná. Hostiteľ potrebuje platný priamy odkaz a časový rozsah.</p>
   }

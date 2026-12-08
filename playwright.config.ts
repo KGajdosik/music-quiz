@@ -17,6 +17,8 @@ export default defineConfig({
       VITE_FIREBASE_PROJECT_ID: 'demo-family-music-quiz',
       VITE_FIREBASE_APP_ID: 'demo-app-id',
       VITE_USE_FIREBASE_EMULATORS: 'true',
+      VITE_SUPABASE_URL: 'https://quiz-audio-test.invalid',
+      VITE_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_quiz_test_only',
     },
   },
 })

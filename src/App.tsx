@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { firebaseReady, usingEmulators } from './firebase'
 import { QuizWorkspace, type QuizMode } from './quiz/QuizWorkspace'
+import { audioStorage, audioStorageConfigured, isAudioLoginCallback } from './quiz/audioStorage'
 import './App.css'
 
 type Screen = 'host' | 'join'
@@ -15,12 +16,32 @@ function currentRoute(): { screen: Screen; code: string } {
 
 function App() {
   const [{ screen, code }, setRoute] = useState(currentRoute)
+  const [audioLogin, setAudioLogin] = useState<{ error: boolean; message: string }>()
 
   useEffect(() => {
     const syncScreen = () => setRoute(currentRoute())
 
     window.addEventListener('hashchange', syncScreen)
     return () => window.removeEventListener('hashchange', syncScreen)
+  }, [])
+
+  useEffect(() => {
+    if (!audioStorageConfigured || !isAudioLoginCallback(window.location.hash)) return
+    let active = true
+    const complete = (error: boolean) => {
+      if (!active) return
+      if (isAudioLoginCallback(window.location.hash)) {
+        window.history.replaceState(window.history.state, '', `${window.location.pathname}${window.location.search}`)
+      }
+      setAudioLogin({ error, message: error
+        ? 'Prihlasovací odkaz pre úložisko nefunguje. Vyžiadaj si nový v editore.'
+        : 'Si prihlásený do úložiska zvuku. Ak máš editor otvorený v inej karte, vráť sa do nej.' })
+    }
+    void audioStorage().then(async (client) => {
+      const { data, error } = await client.auth.getSession()
+      complete(!!error || !data.session)
+    }).catch(() => complete(true))
+    return () => { active = false }
   }, [])
 
   return (
@@ -60,6 +81,7 @@ function App() {
       </header>
 
       <main className="main-content">
+        {audioLogin && <p role={audioLogin.error ? 'alert' : 'status'}>{audioLogin.message}</p>}
         <Suspense fallback={<p role="status">Načítavam…</p>}>
           <div hidden={screen !== 'host' || !!code}><HostHome /></div>
           {code ? <GameRoom key={`${screen}=${code}`} code={code} role={screen} /> :
