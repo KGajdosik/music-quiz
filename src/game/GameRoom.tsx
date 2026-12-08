@@ -271,6 +271,7 @@ function HostGame({ code, meta, connected, offset }: { code: string; meta: RoomM
   if (readError) return <p role="alert" className="quiz-error">{readError}</p>
   if (!state || !quiz.value) return <p role="status">Načítavam stav hry…</p>
   const current = quiz.value.questions[state.index]
+  const submittedAnswers = Object.values(answers.value ?? {})
   const availableClip = clipForPhase(current, state.phase)
   const canReveal = state.phase === 'answering' || state.phase === 'locked'
   const revealClip = canReveal ? clipForPhase(current, 'revealed') : undefined
@@ -324,12 +325,18 @@ function HostGame({ code, meta, connected, offset }: { code: string; meta: RoomM
               {current.category ? ` · ${current.category}` : ''}</p>
             <h2>{current.prompt}</h2>
             <ul>{current.options.map((option, index) => {
-              const correct = !!(state.reveal && (state.reveal.mask & (1 << index)))
-              return <li key={index} className={correct ? 'game-host-correct' : undefined}>
-                {option}{correct ? ' ✓ správne' : ''}
+              const optionMask = 1 << index
+              const correct = !!(state.reveal && (state.reveal.mask & optionMask))
+              const votes = state.reveal && !answers.loading
+                ? submittedAnswers.filter(({ mask }) => (mask & optionMask) !== 0).length
+                : undefined
+              return <li key={index}>
+                <span className={correct ? 'game-host-correct' : undefined}>{option}{correct ? ' ✓ správne' : ''}</span>
+                {votes !== undefined && <span className="game-host-votes">Počet hlasov: {votes}</span>}
               </li>
             })}</ul>
-            <p>Prijaté odpovede: {Object.keys(answers.value ?? {}).length} / {playerList.length}</p>
+            {state.reveal && answers.loading && <p role="status">Načítavam počty hlasov…</p>}
+            <p>Prijaté odpovede: {submittedAnswers.length} / {playerList.length}</p>
           </>}
           {state.reveal && current.presenterNote && <p><strong>Poznámka pre hostiteľa:</strong> {current.presenterNote}</p>}
           {availableClip?.provider === 'none' && <p className="quiz-muted">Ukážka nemá platný odkaz alebo časový rozsah.</p>}

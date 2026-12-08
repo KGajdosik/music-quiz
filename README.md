@@ -23,6 +23,8 @@ Ak je nakonfigurované Supabase úložisko, pri každej ukážke je možnosť **
 
 Fialové tlačidlo **Zobraziť poradie** (pri prechode medzi kolami **Poradie po kole**) zobrazí stupne víťazov a pod nimi riadky s umiestnením, menom a bodmi ostatných hráčov. Tieto riadky sú viditeľné iba po otvorení priebežného poradia.
 
+Po odhalení vidí hostiteľ pod každou možnosťou počet hlasov, aj keď je nulový. Pri otázke s viacerými odpoveďami sa hráč započíta do každej možnosti, ktorú odoslal.
+
 Na obrazovke hráča má každá možnosť vlastnú farbu a písmeno A–H. Pri otázke s jednou správnou možnosťou ťuknutie odpoveď hneď odošle a uzamkne. Pri otázke s viacerými správnymi možnosťami hráč najprv vyberie celú sadu a potom ju potvrdí. Výber označí fajka, správnosť až po odhalení text „✓ správne“.
 
 Pri hre na spoločnej obrazovke hostiteľ použije **Ukážka na tomto zariadení → Prehrať ukážku**. Klip sa prehrá len na jeho zariadení, v nastavenom rozsahu a fáze. Až po odhalení sa správne možnosti vrátane označenia **✓ správne** zvýraznia zelenou a zobrazí sa text poznámky. Hráči sa aj pri spoločnej obrazovke pripájajú a odpovedajú cez svoje zariadenia.

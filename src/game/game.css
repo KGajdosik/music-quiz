@@ -133,6 +133,13 @@
   font-weight: 700;
 }
 
+.game-host-votes {
+  display: block;
+  margin-bottom: 0.35rem;
+  color: var(--muted);
+  font-size: 0.875em;
+}
+
 .game-room .game-leaderboard-button {
   border: 1px solid #b092fa;
   background: #683bb4;
