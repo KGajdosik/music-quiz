@@ -10,7 +10,7 @@ function enforceRange(element: HTMLMediaElement, start: number, end: number) {
   else if (!element.seeking && element.currentTime < start) element.currentTime = start
 }
 
-export function ClipPlayer({ clip }: { clip: LiveClip }) {
+export function ClipPlayer({ clip, autoPlay }: { clip: LiveClip; autoPlay: boolean }) {
   if (clip.provider === 'none' || mediaKind(clip.url) !== clip.provider
     || !Number.isFinite(clip.start) || clip.start < 0 || !Number.isFinite(clip.end) || clip.end <= clip.start) {
     return <p className="quiz-muted">Hudobná ukážka nie je dostupná. Hostiteľ potrebuje platný priamy odkaz a časový rozsah.</p>
@@ -22,7 +22,7 @@ export function ClipPlayer({ clip }: { clip: LiveClip }) {
   return <section className="game-clip" aria-label="Hudobná ukážka">
     <h3>Hudobná ukážka</h3>
     <p>Od {clip.start} s do {clip.end} s</p>
-    {id ? <YouTubeClip clip={clip} id={id} /> : <DirectClip clip={clip} src={url.href} />}
+    {id ? <YouTubeClip clip={clip} id={id} autoPlay={autoPlay} /> : <DirectClip clip={clip} src={url.href} autoPlay={autoPlay} />}
     <details>
       <summary>Nefunguje prehrávač?</summary>
       <p>Mimo kvízu zdroj nemusí dodržať nastavený rozsah klipu.</p>
@@ -31,7 +31,7 @@ export function ClipPlayer({ clip }: { clip: LiveClip }) {
   </section>
 }
 
-function DirectClip({ clip, src }: { clip: PlayableClip; src: string }) {
+function DirectClip({ clip, src, autoPlay }: { clip: PlayableClip; src: string; autoPlay: boolean }) {
   const media = useRef<HTMLMediaElement | null>(null)
   const attachMedia = useCallback((element: HTMLMediaElement | null) => {
     if (!element) media.current?.pause()
@@ -48,10 +48,9 @@ function DirectClip({ clip, src }: { clip: PlayableClip; src: string }) {
     return () => window.clearInterval(timer)
   }, [playing, clip.start, clip.end])
 
-  function toggle() {
+  const play = useCallback(() => {
     const element = media.current
-    if (!element) return
-    if (!element.paused) return element.pause()
+    if (!element || !element.paused) return
     if (Number.isFinite(element.duration) && element.duration <= clip.start) {
       setError('Začiatok klipu je mimo dĺžky média.')
       return
@@ -60,8 +59,12 @@ function DirectClip({ clip, src }: { clip: PlayableClip; src: string }) {
       element.currentTime = clip.start
     }
     setError('')
-    void element.play().catch(() => setError('Ukážku sa nepodarilo spustiť. Skús znova alebo otvor zdroj.'))
-  }
+    void element.play().catch((error: unknown) => setError(error instanceof DOMException && error.name === 'NotAllowedError'
+      ? 'Prehliadač prehrávanie zablokoval. Ťukni na „Prehrať ukážku“.'
+      : 'Ukážku sa nepodarilo spustiť. Skús znova alebo otvor zdroj.'))
+  }, [clip.start, clip.end])
+
+  useEffect(() => { if (autoPlay) play() }, [autoPlay, play])
 
   const events = {
     src, preload: 'none' as const, disableRemotePlayback: true,
@@ -80,17 +83,20 @@ function DirectClip({ clip, src }: { clip: PlayableClip; src: string }) {
     {clip.presentation === 'audio'
       ? <audio {...events} ref={attachMedia} />
       : <video {...events} ref={attachMedia} playsInline disablePictureInPicture />}
-    <button type="button" className="button quiz-secondary" onClick={toggle}>
+    <button type="button" className="button quiz-secondary" onClick={() => {
+      if (media.current?.paused) play()
+      else media.current?.pause()
+    }}>
       {playing ? 'Pozastaviť ukážku' : 'Prehrať ukážku'}
     </button>
     {error && <p role="alert" className="quiz-error">{error}</p>}
   </>
 }
 
-function YouTubeClip({ clip, id }: { clip: PlayableClip; id: string }) {
+function YouTubeClip({ clip, id, autoPlay }: { clip: PlayableClip; id: string; autoPlay: boolean }) {
   const mount = useRef<HTMLDivElement>(null)
   const player = useRef<YouTubePlayer | null>(null)
-  const [enabled, setEnabled] = useState(false)
+  const [enabled, setEnabled] = useState(autoPlay)
   const [ready, setReady] = useState(false)
   const [playing, setPlaying] = useState(false)
   const [error, setError] = useState('')
@@ -138,7 +144,10 @@ function YouTubeClip({ clip, id }: { clip: PlayableClip; id: string }) {
             }
           },
           onAutoplayBlocked: () => {
-            if (active) setError('Prehliadač prehrávanie zablokoval. Ťukni priamo na video alebo otvor zdroj.')
+            if (active) {
+              setPlaying(false)
+              setError('Prehliadač prehrávanie zablokoval. Ťukni na „Prehrať ukážku“ alebo priamo na video.')
+            }
           },
         },
       })
@@ -151,6 +160,10 @@ function YouTubeClip({ clip, id }: { clip: PlayableClip; id: string }) {
       container.replaceChildren()
     }
   }, [enabled, id, start, end])
+
+  useEffect(() => {
+    if (autoPlay && ready) player.current?.loadVideoById({ videoId: id, startSeconds: start, endSeconds: end })
+  }, [autoPlay, ready, id, start, end])
 
   useEffect(() => {
     if (!playing) return

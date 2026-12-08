@@ -17,7 +17,9 @@ Odkazy na výsledky vyhľadávania YouTube nie sú klipy. V časti **Hudobná uk
 3. Zobraz otázku a samostatne spusti časovač. Hráči môžu odoslať jednu voľbu alebo jednu sadu možností. Hostiteľ môže odpovede uzavrieť alebo odhaliť správnu odpoveď aj pred vypršaním času.
 4. Po odhalení sa pripočítajú body. Môžeš zobraziť priebežné poradie, prejsť na ďalšiu otázku alebo ukončiť hru konečným poradím.
 
-Ukážku si každý spustí samostatne. Pri voľbe **Počas otázky** je dostupná pred spustením časovača aj počas odpovedania. Pri voľbe **Po odhalení odpovede** sa odkaz sprístupní až po odhalení. Pre zvuk bez obrazu použi priamy súbor; YouTube sa v režime **Zvuk** zobrazí v menšom okne. YouTube sa pripojí až po kliknutí na **Načítať prehrávač YouTube** a začiatok môže zaokrúhliť na najbližšiu kľúčovú snímku. Ak poskytovateľ nepovolí vložené prehrávanie, otvor zdroj v novej karte; mimo kvízu sa koniec klipu nemusí dodržať.
+Hostiteľ vyberie **Video so zvukom** alebo **Len zvuk**, potom klikne na **Pustiť hráčom**. Tlačidlo **Zastaviť u hráčov** prehrávač skryje a zastaví. Pri voľbe **Počas otázky** sa dá ukážka pustiť pred časovačom aj počas odpovedania; pri voľbe **Po odhalení odpovede** až po odhalení.
+
+Hráči si môžu v aktuálnej hre povoliť automatický pokus o prehratie. Ak prehliadač prehratie zablokuje alebo ho hráč nepovolil, prehrá ukážku ručne. Režim bez obrazu vyžaduje priamy mediálny odkaz; YouTube potrebuje viditeľný prehrávač. YouTube sa načíta len po ručnom zapnutí prehrávača alebo po povolení automatického pokusu a môže zaokrúhliť začiatok na najbližšiu kľúčovú snímku. Ak poskytovateľ nepovolí vložené prehrávanie, otvor zdroj v novej karte; mimo kvízu sa koniec klipu nemusí dodržať.
 
 Obnovenie rovnakej stránky zachová rolu, prezývku aj odoslanú odpoveď, pokiaľ prehliadač zachoval anonymnú reláciu. Hostiteľ môže miestnosť a jej údaje vymazať, vrátane po uplynutí šesťhodinovej platnosti; samotné vypršanie ju sprístupní už len na upratanie hostiteľovi, nezmaže ju automaticky. Kvíz v lokálnej knižnici zostane. Správne odpovede a poznámky sú dostupné len hostiteľovi pred odhalením; poznámka sa pri odhalení zverejní iba na jeho žiadosť.
 

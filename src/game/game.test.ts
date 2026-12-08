@@ -32,7 +32,7 @@ describe('game progression', () => {
     expect(pointsForAnswer(question, { mask: 1, at: 5000 }, 5000, true)).toBe(0)
   })
 
-  it.each(['duringQuestion', 'afterReveal'] as const)('publishes only the %s clip in its selected phase', (playbackStage) => {
+  it.each(['duringQuestion', 'afterReveal'] as const)('publishes the %s clip only on host command in its selected phase', (playbackStage) => {
     const url = 'https://example.com/song.mp3'
     const quiz = { questions: [{ ...question, media: {
       provider: 'direct' as const, url, startSeconds: 4.25, endSeconds: 9.75, playbackStage,
@@ -43,11 +43,22 @@ describe('game progression', () => {
     const lock = advanceGame(open, quiz, 'lock', 0)!
     const reveal = advanceGame(lock, quiz, 'reveal', 0)!
     const clip = { provider: 'direct', url, start: 4.25, end: 9.75, stage: playbackStage, presentation: 'audio' }
-    expect(preview.state.clip).toEqual(playbackStage === 'duringQuestion' ? clip : undefined)
-    expect(open.state.clip).toEqual(preview.state.clip)
-    expect(lock.state.clip).toBeUndefined()
-    expect(reveal.state.clip).toEqual(playbackStage === 'afterReveal' ? clip : undefined)
-    expect(advanceGame(reveal, quiz, 'leaderboard', 0)?.state.clip).toBeUndefined()
+    const eligible = playbackStage === 'duringQuestion' ? preview : reveal
+    const ineligible = playbackStage === 'duringQuestion' ? reveal : preview
+    expect(eligible.state.clip).toBeUndefined()
+    expect(advanceGame(ineligible, quiz, 'clip-audio', 0)).toBeUndefined()
+    const playing = advanceGame(eligible, quiz, 'clip-audio', 0)!
+    expect(playing.state.clip).toEqual(clip)
+    expect(advanceGame(playing, quiz, 'clip-stop', 0)?.state).toEqual({
+      ...eligible.state, revision: playing.state.revision + 1,
+    })
+    if (playbackStage === 'duringQuestion') {
+      const answering = advanceGame(playing, quiz, 'open', 1)!
+      expect(answering.state.clip).toEqual(clip)
+      expect(advanceGame(answering, quiz, 'lock', 0)?.state.clip).toBeUndefined()
+    } else {
+      expect(advanceGame(playing, quiz, 'leaderboard', 0)?.state.clip).toBeUndefined()
+    }
   })
 
   it('defaults incomplete ranges and does not publish a search or invalid source URL', () => {

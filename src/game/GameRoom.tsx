@@ -8,6 +8,7 @@ import {
 } from './game'
 import { useConnection, useExpired, usePresence, useRoomValue } from './hooks'
 import { ClipPlayer } from './ClipPlayer'
+import { clipForPhase } from './clip'
 import { createRoom, deleteRoom, joinRoom, roomIdentity, storeAnswer, updateGame } from './rooms'
 import './game.css'
 
@@ -241,6 +242,7 @@ function HostGame({ code, meta, connected, offset }: { code: string; meta: RoomM
   const [busy, setBusy] = useState(false)
   const [showNote, setShowNote] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
+  const [clipMode, setClipMode] = useState<{ questionId: string; mode: 'audio' | 'video' }>()
   const url = inviteUrl(code, new URL(window.location.href))
 
   async function command(action: HostAction | 'delete') {
@@ -265,6 +267,9 @@ function HostGame({ code, meta, connected, offset }: { code: string; meta: RoomM
   if (readError) return <p role="alert" className="quiz-error">{readError}</p>
   if (!state || !quiz.value) return <p role="status">Načítavam stav hry…</p>
   const current = quiz.value.questions[state.index]
+  const availableClip = clipForPhase(current?.media, state.phase)
+  const presentation = availableClip?.provider === 'youtube' ? 'video'
+    : clipMode && clipMode.questionId === current?.id ? clipMode.mode : availableClip?.presentation ?? 'video'
   const next = quiz.value.questions[state.index + 1]
   const playerList = Object.entries(profiles.value ?? {})
   const connectedCount = playerList.filter(([uid]) => !!presence.value?.[uid]).length
@@ -304,8 +309,24 @@ function HostGame({ code, meta, connected, offset }: { code: string; meta: RoomM
           ))}</ul>
           <p>Prijaté odpovede: {Object.keys(answers.value ?? {}).length} / {playerList.length}</p>
           {current.presenterNote && <p><strong>Poznámka pre hostiteľa:</strong> {current.presenterNote}</p>}
-          {state.clip && <ClipPlayer key={`${state.question.id}:${state.clip.stage}`} clip={state.clip} />}
-          {state.phase === 'preview' && state.clip && state.clip.provider !== 'none' &&
+          {availableClip?.provider === 'none' && <p className="quiz-muted">Ukážka nemá platný odkaz alebo časový rozsah.</p>}
+          {availableClip && availableClip.provider !== 'none' && !state.clip && <>
+            <label>Čo uvidia hráči
+              <select value={presentation} onChange={(event) => setClipMode({
+                questionId: current.id, mode: event.target.value === 'audio' ? 'audio' : 'video',
+              })}>
+                <option value="video">Video so zvukom</option>
+                <option value="audio" disabled={availableClip.provider === 'youtube'}>Len zvuk</option>
+              </select>
+            </label>
+            {availableClip.provider === 'youtube' && <p className="quiz-muted">YouTube vyžaduje viditeľný prehrávač. Pre režim bez obrazu použi priamy mediálny odkaz.</p>}
+            {control('Pustiť hráčom', presentation === 'audio' ? 'clip-audio' : 'clip-video')}
+          </>}
+          {state.clip && <>
+            {control('Zastaviť u hráčov', 'clip-stop')}
+            <ClipPlayer key={`${state.question.id}:${state.clip.stage}`} clip={state.clip} autoPlay />
+          </>}
+          {state.phase === 'preview' && availableClip && availableClip.provider !== 'none' &&
             <p className="quiz-muted">Počkaj, kým si hráči prehrajú ukážku, potom spusti časovač.</p>}
         </>}
         {state.phase === 'finished' && <h2>Konečné poradie</h2>}
@@ -358,6 +379,7 @@ function PlayerGame({ code, uid, name, connected, offset, joining }: {
   const live = useRoomValue<LiveGame>(code, 'live', !joining)
   const profiles = useRoomValue<Record<string, Profile>>(code, 'profiles', !joining)
   const presenceError = usePresence(code, uid, connected && !joining)
+  const [autoPlayClips, setAutoPlayClips] = useState(false)
   const state = live.value?.state
   const error = live.error || profiles.error
   if (error) return <p role="alert" className="quiz-error">{error} <a href="#join">Zadať iný kód</a></p>
@@ -367,9 +389,13 @@ function PlayerGame({ code, uid, name, connected, offset, joining }: {
       {presenceError && <p role="status" className="quiz-error">{presenceError}</p>}
       <p className="game-player-name">Hráš ako <strong>{name}</strong>.</p>
       <p className="eyebrow">{phaseLabel(state.phase)}</p>
+      {!state.clip && <label className="quiz-check">
+        <input type="checkbox" checked={autoPlayClips} onChange={(event) => setAutoPlayClips(event.target.checked)} />
+        Skúsiť automaticky prehrať ukážky, ktoré pustí hostiteľ (aj YouTube)
+      </label>}
       {state.phase === 'lobby' && <p>Počkaj, kým hostiteľ spustí prvú otázku.</p>}
       {state.question && <PlayerQuestion key={state.question.id} code={code} uid={uid} state={state}
-        question={state.question} connected={connected} offset={offset} />}
+        question={state.question} connected={connected} offset={offset} autoPlayClips={autoPlayClips} />}
       {(['revealed', 'leaderboard', 'finished'] as const).some((phase) => phase === state.phase) && <>
         <p>Tvoje body: <strong>{live.value?.scores?.[uid]?.points ?? 0}</strong></p>
         <h2>{state.phase === 'finished' ? 'Konečné poradie' : 'Poradie'}</h2>
@@ -397,9 +423,9 @@ function HostClock({ state, offset }: { state: GameState; offset: number | null 
   return <p className="game-timer">Zostáva: <strong>{remaining} s</strong></p>
 }
 
-function PlayerQuestion({ code, uid, state, question, connected, offset }: {
+function PlayerQuestion({ code, uid, state, question, connected, offset, autoPlayClips }: {
   code: string; uid: string; state: GameState; question: NonNullable<GameState['question']>;
-  connected: boolean; offset: number | null;
+  connected: boolean; offset: number | null; autoPlayClips: boolean;
 }) {
   const receipt = useRoomValue<Answer>(code, `answers/${question.id}/${uid}`)
   const [picks, setPicks] = useState<number[]>([])
@@ -426,7 +452,7 @@ function PlayerQuestion({ code, uid, state, question, connected, offset }: {
   return (
     <form className="game-form" onSubmit={(event) => void submit(event)}>
       <h2>{question.prompt}</h2>
-      {state.clip && <ClipPlayer key={state.clip.stage} clip={state.clip} />}
+      {state.clip && <ClipPlayer key={state.clip.stage} clip={state.clip} autoPlay={autoPlayClips} />}
       {state.phase === 'answering' && <p className="game-timer">Zostáva: <strong>{remaining} s</strong></p>}
       <p>{question.multi ? 'Vyber všetky správne možnosti.' : 'Vyber jednu možnosť.'}</p>
       <div className="game-options" role="group" aria-label="Možnosti odpovede">

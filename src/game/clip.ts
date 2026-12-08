@@ -1,4 +1,5 @@
 import { defaultClipSeconds, mediaKind, type QuizQuestion } from '../quiz/model'
+import type { Phase } from './game'
 
 export type LiveClip = {
   stage: NonNullable<QuizQuestion['media']>['playbackStage']
@@ -18,5 +19,11 @@ export function liveClip(media: QuizQuestion['media'], stage: LiveClip['stage'])
     && Number.isFinite(end) && end > start) {
     return { provider, stage, presentation, url: new URL(url).href, start, end }
   }
+
   return { provider: 'none', stage, presentation }
+}
+
+export function clipForPhase(media: QuizQuestion['media'], phase: Phase) {
+  if (phase === 'preview' || phase === 'answering') return liveClip(media, 'duringQuestion')
+  if (phase === 'revealed') return liveClip(media, 'afterReveal')
 }

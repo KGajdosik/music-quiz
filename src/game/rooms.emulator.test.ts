@@ -141,13 +141,20 @@ describe.skipIf(!emulatorEnabled)('Realtime Database authorization', () => {
       const lock = advanceGame(opened, withClip, 'lock', 0)!
       await write(lock)
       const reveal = advanceGame(lock, withClip, 'reveal', 0)!
-      for (const invalid of [{ ...clip, end: 2 }, { ...clip, url: 'javascript:alert(1)' }]) {
-        await denied(database(code, 'live', host.idToken, { state: { ...reveal.state, clip: invalid } }))
-      }
-      await denied(database(code, 'live', alice.idToken, reveal))
       await write(reveal)
+      expect(await (await allowed(database(code, 'live/state/clip', alice.idToken))).json()).toBeNull()
+      const playing = advanceGame(reveal, withClip, 'clip-video', 0)!
+      for (const invalid of [{ ...clip, end: 2 }, { ...clip, url: 'javascript:alert(1)' }]) {
+        await denied(database(code, 'live', host.idToken, { state: { ...playing.state, clip: invalid } }))
+      }
+      await denied(database(code, 'live', alice.idToken, playing))
+      await write(playing)
       const visible = await (await allowed(database(code, 'live/state/clip', alice.idToken))).json()
       expect(visible).toEqual(clip)
+      const stopped = advanceGame(playing, withClip, 'clip-stop', 0)!
+      await denied(database(code, 'live', alice.idToken, stopped))
+      await write(stopped)
+      expect(await (await allowed(database(code, 'live/state/clip', alice.idToken))).json()).toBeNull()
     } finally {
       await allowed(database(code, '', host.idToken, null))
     }

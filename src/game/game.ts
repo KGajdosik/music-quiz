@@ -1,5 +1,5 @@
 import type { QuizQuestion } from '../quiz/model'
-import { liveClip, type LiveClip } from './clip'
+import { clipForPhase, type LiveClip } from './clip'
 
 export const roomCodePattern = /^[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{8}$/
 export const roomLifetimeMs = 6 * 60 * 60 * 1000
@@ -19,6 +19,7 @@ export type GameState = {
 export type LiveGame = { state: GameState; scores?: Scores }
 export type PrivateQuiz = { questions: QuizQuestion[]; speedBonus: boolean }
 export type HostAction = 'question' | 'open' | 'lock' | 'reveal' | 'leaderboard' | 'finish'
+  | 'clip-video' | 'clip-audio' | 'clip-stop'
 
 export const initialState: GameState = { phase: 'lobby', index: -1, revision: 0 }
 
@@ -81,8 +82,7 @@ export function advanceGame(
       const index = state.index + 1
       const question = quiz.questions[index]
       if (!question) return
-      const clip = liveClip(question.media, 'duringQuestion')
-      return { ...live, state: { phase: 'preview', index, revision, question: publicQuestion(question), ...(clip && { clip }) } }
+      return { ...live, state: { phase: 'preview', index, revision, question: publicQuestion(question) } }
     }
     case 'open':
       if (state.phase !== 'preview') return
@@ -112,8 +112,20 @@ export function advanceGame(
         mask: answerMask(question.correctIndexes),
         ...(shareNote && question.presenterNote ? { note: question.presenterNote } : {}),
       }
-      const clip = liveClip(question.media, 'afterReveal')
-      return { state: { ...state, revision, phase: 'revealed', reveal, ...(clip && { clip }) }, scores }
+      return { state: { ...state, revision, phase: 'revealed', reveal }, scores }
+    }
+    case 'clip-video':
+    case 'clip-audio': {
+      if (state.clip) return
+      const clip = clipForPhase(quiz.questions[state.index]?.media, state.phase)
+      if (!clip || clip.provider === 'none' || (clip.provider === 'youtube' && action === 'clip-audio')) return
+      return { ...live, state: { ...state, revision, clip: { ...clip, presentation: action === 'clip-audio' ? 'audio' : 'video' } } }
+    }
+    case 'clip-stop': {
+      if (!state.clip) return
+      const stopped = { ...state, revision }
+      delete stopped.clip
+      return { ...live, state: stopped }
     }
     case 'leaderboard':
       if (state.phase !== 'revealed') return

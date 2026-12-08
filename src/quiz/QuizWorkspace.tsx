@@ -338,7 +338,7 @@ function QuestionEditor({ draft, update }: { draft: QuestionDraft; update: (next
           </select>
         </label>
         {draft.presentation === 'audio' && <p className="quiz-muted">
-          Pre ukážku bez obrazu použi priamy odkaz na zvukový súbor. YouTube sa zobrazí v menšom prehrávači.
+          Pre ukážku bez obrazu použi priamy mediálny odkaz. YouTube sa prehráva iba s viditeľným prehrávačom.
         </p>}
         {field('Pokyny k médiám', 'guidance')}
       </>)}
