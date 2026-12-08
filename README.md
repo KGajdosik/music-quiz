@@ -31,6 +31,8 @@ Hráči si môžu v aktuálnej hre povoliť automatický pokus o prehratie. Ak p
 
 Pri ukážke nastavenej na **Počas otázky** môže hostiteľ zvoliť **Spustiť časovač a prehrať tu** alebo **Spustiť časovač a pustiť hráčom**. V druhom prípade časovač beží aj hráčom, ktorí ešte musia ručne spustiť prehrávanie. Ak majú klip najprv celý vypočuť, spusti ukážku a časovač oddelene.
 
+Pri ďalšej otázke s takouto ukážkou sú dostupné aj voľby **Ďalšia otázka a časovač – prehrať tu** a **Ďalšia otázka a časovač – pustiť hráčom**. Druhá voľba použije režim zvuku alebo videa uložený v otázke. Ak ho chceš pred spustením zmeniť, použi **Pripraviť ďalšiu otázku**.
+
 Obnovenie rovnakej stránky zachová rolu, prezývku aj odoslanú odpoveď, pokiaľ prehliadač zachoval anonymnú reláciu. Hostiteľ môže miestnosť a jej údaje vymazať, vrátane po uplynutí šesťhodinovej platnosti; samotné vypršanie ju sprístupní už len na upratanie hostiteľovi, nezmaže ju automaticky. Kvíz v lokálnej knižnici zostane. Databázový prístup k správnym odpovediam a poznámkam má pred odhalením len hostiteľ; poznámka sa pri odhalení zverejní na zariadeniach hráčov iba na jeho žiadosť.
 
 ## Požiadavky

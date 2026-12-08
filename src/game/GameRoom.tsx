@@ -255,7 +255,7 @@ function HostGame({ code, meta, connected, offset }: { code: string; meta: RoomM
         await deleteRoom(code)
         window.location.hash = 'host'
       } else {
-        if (action === 'question' || action === 'next-and-open') setShowNote(false)
+        if (action === 'question' || action.startsWith('next-and-open')) setShowNote(false)
         await updateGame(code, state, quiz.value, action, showNote)
       }
       return true
@@ -275,6 +275,7 @@ function HostGame({ code, meta, connected, offset }: { code: string; meta: RoomM
     : clipMode && clipMode.questionId === current?.id ? clipMode.mode : availableClip?.presentation ?? 'video'
   const next = quiz.value.questions[state.index + 1]
   const canAdvance = (state.phase === 'revealed' || state.phase === 'leaderboard') && !!next
+  const nextClip = canAdvance ? clipForPhase(next, 'preview') : undefined
   const playerList = Object.entries(profiles.value ?? {})
   const connectedCount = playerList.filter(([uid]) => !!presence.value?.[uid]).length
   const disabled = busy || !connected
@@ -324,12 +325,22 @@ function HostGame({ code, meta, connected, offset }: { code: string; meta: RoomM
           </>}
           {state.reveal && current.presenterNote && <p><strong>Poznámka pre hostiteľa:</strong> {current.presenterNote}</p>}
           {availableClip?.provider === 'none' && <p className="quiz-muted">Ukážka nemá platný odkaz alebo časový rozsah.</p>}
-          {availableClip && availableClip.provider !== 'none' && (
+        </>}
+        {/* Keep the same media element when the next question becomes current, so playback can start in the click handler. */}
+        {[
+          state.question && availableClip && availableClip.provider !== 'none' && (
             <ClipPlayer key={`${state.question.id}:${availableClip.stage}`}
               clip={{ ...availableClip, presentation: availableClip.provider === 'youtube' ? 'video' : availableClip.presentation }}
               title="Ukážka na tomto zariadení" autoPlay={false}
               timer={state.phase === 'preview' && !state.clip ? { disabled, start: () => command('open') } : undefined} />
-          )}
+          ),
+          next && nextClip?.provider === 'direct' && (
+            <ClipPlayer key={`${next.id}:${nextClip.stage}`} clip={nextClip}
+              title="Ukážka na tomto zariadení" autoPlay={false} pending
+              timer={{ disabled, label: 'Ďalšia otázka a časovač – prehrať tu', start: () => command('next-and-open') }} />
+          ),
+        ]}
+        {state.question && current && <>
           {availableClip && availableClip.provider !== 'none' && !state.clip && <>
             <label>Čo uvidia hráči
               <select value={presentation} onChange={(event) => setClipMode({
@@ -360,8 +371,11 @@ function HostGame({ code, meta, connected, offset }: { code: string; meta: RoomM
           {state.phase === 'answering' && control('Uzavrieť odpovede', 'lock')}
           {(state.phase === 'answering' || state.phase === 'locked') && control('Odhaliť odpoveď', 'reveal', true)}
           {canAdvance && control('Ďalšia otázka a časovač', 'next-and-open', true)}
-          {canAdvance && clipForPhase(next, 'preview')?.provider === 'direct' &&
-            control('Pripraviť ďalšiu otázku', 'question')}
+          {nextClip?.provider === 'direct' && <>
+            {control('Ďalšia otázka a časovač – pustiť hráčom',
+              nextClip.presentation === 'audio' ? 'next-and-open-clip-audio' : 'next-and-open-clip-video', true)}
+            {control('Pripraviť ďalšiu otázku', 'question')}
+          </>}
           {state.phase === 'revealed' && control(next && next.round !== current?.round ? 'Poradie po kole' : 'Zobraziť poradie', 'leaderboard')}
           {state.phase !== 'finished' && control('Ukončiť hru', 'finish', !next && state.phase === 'leaderboard')}
         </div>

@@ -4,15 +4,15 @@ import type { LiveClip } from './clip'
 import { loadYouTube, type YouTubePlayer } from './youtube'
 
 type PlayableClip = Exclude<LiveClip, { provider: 'none' }>
-type TimerControl = { disabled: boolean; start: () => Promise<boolean> }
+type TimerControl = { disabled: boolean; start: () => Promise<boolean>; label?: string }
 
 function enforceRange(element: HTMLMediaElement, start: number, end: number) {
   if (element.currentTime >= end) element.pause()
   else if (!element.seeking && element.currentTime < start) element.currentTime = start
 }
 
-export function ClipPlayer({ clip, autoPlay, title = 'Hudobná ukážka', timer }: {
-  clip: LiveClip; autoPlay: boolean; title?: string; timer?: TimerControl
+export function ClipPlayer({ clip, autoPlay, title = 'Hudobná ukážka', timer, pending = false }: {
+  clip: LiveClip; autoPlay: boolean; title?: string; timer?: TimerControl; pending?: boolean
 }) {
   if (clip.provider === 'none' || (clip.provider === 'youtube' && clip.stage !== 'afterReveal') || mediaKind(clip.url) !== clip.provider
     || !Number.isFinite(clip.start) || clip.start < 0 || !Number.isFinite(clip.end) || clip.end <= clip.start) {
@@ -22,20 +22,20 @@ export function ClipPlayer({ clip, autoPlay, title = 'Hudobná ukážka', timer 
   url.hash = `t=${clip.start},${clip.end}`
   const id = clip.provider === 'youtube' ? youtubeId(url) : undefined
   const fallback = id ? `https://www.youtube.com/watch?v=${id}&t=${Math.floor(clip.start)}s` : url.href
-  return <section className="game-clip" aria-label={title}>
-    <h3>{title}</h3>
-    <p>Od {clip.start} s do {clip.end} s</p>
-    {id ? <YouTubeClip clip={clip} id={id} autoPlay={autoPlay} /> : <DirectClip clip={clip} src={url.href} autoPlay={autoPlay} timer={timer} />}
-    <details>
+  return <section className={pending ? undefined : 'game-clip'} aria-label={pending ? undefined : title}>
+    {!pending && <><h3>{title}</h3><p>Od {clip.start} s do {clip.end} s</p></>}
+    {id ? <YouTubeClip clip={clip} id={id} autoPlay={autoPlay} />
+      : <DirectClip clip={clip} src={url.href} autoPlay={autoPlay} timer={timer} pending={pending} />}
+    {!pending && <details>
       <summary>Nefunguje prehrávač?</summary>
       <p>Mimo kvízu zdroj nemusí dodržať nastavený rozsah klipu.</p>
       <a href={fallback} target="_blank" rel="noreferrer">Otvoriť zdroj v novej karte</a>
-    </details>
+    </details>}
   </section>
 }
 
-function DirectClip({ clip, src, autoPlay, timer }: {
-  clip: PlayableClip; src: string; autoPlay: boolean; timer?: TimerControl
+function DirectClip({ clip, src, autoPlay, timer, pending }: {
+  clip: PlayableClip; src: string; autoPlay: boolean; timer?: TimerControl; pending: boolean
 }) {
   const media = useRef<HTMLMediaElement | null>(null)
   const attachMedia = useCallback((element: HTMLMediaElement | null) => {
@@ -72,7 +72,7 @@ function DirectClip({ clip, src, autoPlay, timer }: {
   useEffect(() => { if (autoPlay) play() }, [autoPlay, play])
 
   const events = {
-    src, preload: 'none' as const, disableRemotePlayback: true,
+    src, hidden: pending, preload: 'none' as const, disableRemotePlayback: true,
     onPlay: () => setPlaying(true), onPause: () => setPlaying(false), onEnded: () => setPlaying(false),
     onTimeUpdate: (event: SyntheticEvent<HTMLMediaElement>) => enforceRange(event.currentTarget, clip.start, clip.end),
     onLoadedMetadata: (event: SyntheticEvent<HTMLMediaElement>) => {
@@ -88,18 +88,18 @@ function DirectClip({ clip, src, autoPlay, timer }: {
     {clip.presentation === 'audio'
       ? <audio {...events} ref={attachMedia} />
       : <video {...events} ref={attachMedia} playsInline disablePictureInPicture />}
-    <button type="button" className="button quiz-secondary" onClick={() => {
+    {!pending && <button type="button" className="button quiz-secondary" onClick={() => {
       if (media.current?.paused) play()
       else media.current?.pause()
     }}>
       {playing ? 'Pozastaviť ukážku' : 'Prehrať ukážku'}
-    </button>
+    </button>}
     {timer && <button type="button" className="button button-primary" disabled={timer.disabled} onClick={() => {
       const started = media.current?.paused ? media.current : null
       play()
       void timer.start().then((ok) => { if (!ok && started === media.current) started?.pause() })
-    }}>Spustiť časovač a prehrať tu</button>}
-    {error && <p role="alert" className="quiz-error">{error}</p>}
+    }}>{timer.label ?? 'Spustiť časovač a prehrať tu'}</button>}
+    {!pending && error && <p role="alert" className="quiz-error">{error}</p>}
   </>
 }
 

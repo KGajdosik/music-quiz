@@ -8,7 +8,7 @@ import {
 } from './game'
 
 let signingIn: Promise<string> | undefined
-export type RoomAction = HostAction | 'next-and-open'
+export type RoomAction = HostAction | 'next-and-open' | 'next-and-open-clip-audio' | 'next-and-open-clip-video'
 
 export function roomDatabase(): Database {
   if (!database) throw new Error('Živé miestnosti vyžadujú nastavenie Firebase.')
@@ -79,10 +79,11 @@ export async function updateGame(
     if (!result.committed) throw new Error('Stav hry sa zmenil. Skontroluj aktuálnu otázku a skús znova.')
   }
 
-  if (action === 'next-and-open') {
+  if (action === 'next-and-open' || action === 'next-and-open-clip-audio' || action === 'next-and-open-clip-video') {
     await commit('question')
     expectedRevision += 1
-    return commit('open')
+    return commit(action === 'next-and-open-clip-audio' ? 'open-clip-audio'
+      : action === 'next-and-open-clip-video' ? 'open-clip-video' : 'open')
   }
 
   if ((action === 'reveal' || action === 'finish') && state.phase === 'answering') {
