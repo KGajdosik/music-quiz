@@ -280,7 +280,7 @@ function HostGame({ code, meta, connected, offset }: { code: string; meta: RoomM
   const connectedCount = playerList.filter(([uid]) => !!presence.value?.[uid]).length
   const disabled = busy || !connected
   const control = (label: string, action: RoomAction, primary = false) => (
-    <button type="button" className={`button ${primary ? 'button-primary' : 'quiz-secondary'}`}
+    <button type="button" className={`button ${action === 'leaderboard' ? 'game-leaderboard-button' : primary ? 'button-primary' : 'quiz-secondary'}`}
       disabled={disabled} onClick={() => void command(action)}>{label}</button>
   )
   return (
@@ -407,9 +407,11 @@ function Podium({ profiles, live, final }: { profiles: Record<string, Profile> |
     {leaders.length === 0 ? <p>Zatiaľ nie sú žiadne výsledky.</p> : (
       <ol className="game-podium-steps" role="list">{leaders.map(({ uid, name, points, place }) => (
         <li key={uid} value={place} data-place={place}>
-          <strong>{name}</strong>
-          <span className="game-podium-medal">{place}.</span>
-          <span>{points} b.</span>
+          <strong className="game-podium-name">{name}</strong>
+          <div className="game-podium-pillar">
+            <span className="game-podium-medal">{place}.</span>
+            <strong>{points} b.</strong>
+          </div>
         </li>
       ))}</ol>
     )}
