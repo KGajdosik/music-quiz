@@ -504,20 +504,17 @@ h3 {
 }
 
 .room-card-foot {
-  min-height: 35px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
+  padding-top: 12px;
   border-top: 1px solid var(--line);
-  color: #a4a5b0;
-  font-size: 8px;
-  font-weight: 700;
-  letter-spacing: 0.15em;
 }
 
-.room-card-foot .status-dot {
-  width: 6px;
-  height: 6px;
+.room-card-foot .button {
+  width: 100%;
+  font-size: 14px;
+}
+
+.room-card-foot .button:hover {
+  filter: brightness(1.1);
 }
 
 .how-section {

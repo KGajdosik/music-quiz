@@ -25,6 +25,25 @@ async function clipState(media: Locator) {
   }))
 }
 
+test('Song Club returns to the overview and the new room button opens setup on mobile', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/#host')
+  const home = page.getByRole('link', { name: 'Hudobný kvíz – domov' })
+  const overview = page.getByRole('heading', { name: /Večery, na ktoré/ })
+  await page.getByRole('button', { name: 'Vytvoriť kvíz ručne' }).click()
+  await expect(page.getByRole('heading', { name: 'Editor kvízu' })).toBeVisible()
+  await home.click()
+  await expect(overview).toBeVisible()
+
+  await page.getByRole('button', { name: 'Nová miestnosť' }).click()
+  await expect(page.getByRole('heading', { name: 'Nová miestnosť' })).toBeVisible()
+  await page.getByRole('link', { name: 'Pripojiť sa' }).click()
+  await expect(page.getByRole('heading', { name: /Máš pozvánku/ })).toBeVisible()
+  await home.click()
+  await expect(overview).toBeVisible()
+  await expect(page).toHaveURL(/#host$/)
+})
+
 test('host and two players finish a game and keep identities and answers after reload', async ({ page: host, browser, baseURL }) => {
   const [alice, boris] = await Promise.all([
     browser.newContext({ viewport: { width: 390, height: 844 } }),

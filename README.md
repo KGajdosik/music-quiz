@@ -4,6 +4,8 @@ Mobilná aplikácia na prípravu a hranie živých hudobných kvízov. Hostiteľ
 
 ## Príprava kvízu
 
+Logo **Song Club** ťa vždy vráti na úvodný prehľad. Pred odchodom z editora si ulož rozpracovaný kvíz.
+
 - **Vytvoriť kvíz ručne**: zadaj názov, pridaj otázky, možnosti a označ správne odpovede. K otázke môžeš pridať kategóriu, čas, poznámku aj údaje o klipe.
 - **Importovať XLSX**: vyber hárok „Otázky pre Kahoot“ alebo súbor zo šablóny AhaSlides. Ak sa hlavička nedá spoľahlivo rozpoznať, priraď stĺpce ručne. V náhľade môžeš opraviť, preskočiť alebo obnoviť jednotlivé otázky.
 - **Moje kvízy**: otvor a uprav uložené kvízy. Sú uložené len v databáze IndexedDB tohto prehliadača; nesynchronizujú sa medzi zariadeniami. Súbor Excel sa nikam nenahráva.

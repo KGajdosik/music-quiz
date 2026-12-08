@@ -5,6 +5,7 @@ import { audioStorage, audioStorageConfigured, isAudioLoginCallback } from './qu
 import './App.css'
 
 type Screen = 'host' | 'join'
+type HostMode = QuizMode | 'room' | null
 const GameRoom = lazy(() => import('./game/GameRoom').then(({ GameRoom }) => ({ default: GameRoom })))
 const JoinRoomForm = lazy(() => import('./game/GameRoom').then(({ JoinRoomForm }) => ({ default: JoinRoomForm })))
 const RoomSetup = lazy(() => import('./game/GameRoom').then(({ RoomSetup }) => ({ default: RoomSetup })))
@@ -16,6 +17,7 @@ function currentRoute(): { screen: Screen; code: string } {
 
 function App() {
   const [{ screen, code }, setRoute] = useState(currentRoute)
+  const [hostMode, setHostMode] = useState<HostMode>(null)
   const [audioLogin, setAudioLogin] = useState<{ error: boolean; message: string }>()
 
   useEffect(() => {
@@ -47,7 +49,11 @@ function App() {
   return (
     <div className="app-shell">
       <header className="topbar">
-        <a className="brand" href="#host" aria-label="Hudobný kvíz – domov">
+        <a className="brand" href="#host" aria-label="Hudobný kvíz – domov" onClick={(event) => {
+          if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+          setHostMode(null)
+          window.scrollTo(0, 0)
+        }}>
           <span className="brand-mark" aria-hidden="true">
             <span />
           </span>
@@ -83,7 +89,7 @@ function App() {
       <main className="main-content">
         {audioLogin && <p role={audioLogin.error ? 'alert' : 'status'}>{audioLogin.message}</p>}
         <Suspense fallback={<p role="status">Načítavam…</p>}>
-          <div hidden={screen !== 'host' || !!code}><HostHome /></div>
+          <div hidden={screen !== 'host' || !!code}><HostHome mode={hostMode} setMode={setHostMode} /></div>
           {code ? <GameRoom key={`${screen}=${code}`} code={code} role={screen} /> :
             screen === 'join' && <JoinHome />}
         </Suspense>
@@ -99,8 +105,7 @@ function App() {
   )
 }
 
-function HostHome() {
-  const [mode, setMode] = useState<QuizMode | 'room' | null>(null)
+function HostHome({ mode, setMode }: { mode: HostMode; setMode: (mode: HostMode) => void }) {
   if (mode === 'room') return <RoomSetup close={() => setMode(null)} />
   if (mode) return <QuizWorkspace mode={mode} close={() => setMode(null)} />
 
@@ -163,8 +168,7 @@ function HostHome() {
             <span>—</span><span>—</span><span>—</span><span>—</span>
           </div>
           <div className="room-card-foot">
-            <span className="status-dot" aria-hidden="true" />
-            <button type="button" className="button quiz-secondary" onClick={() => setMode('room')}>Nová miestnosť</button>
+            <button type="button" className="button button-primary" onClick={() => setMode('room')}>Nová miestnosť</button>
           </div>
         </aside>
       </section>
