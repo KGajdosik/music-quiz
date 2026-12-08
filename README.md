@@ -29,6 +29,8 @@ Pri hre na spoločnej obrazovke hostiteľ použije **Ukážka na tomto zariaden�
 
 Pri hre na diaľku hostiteľ vyberie **Video so zvukom** alebo **Len zvuk**, potom klikne na **Pustiť hráčom**. Táto voľba nespustí prehrávanie u hostiteľa; **Zastaviť u hráčov** nezastaví jeho lokálnu ukážku. Pri voľbe **Počas otázky** sa dá ukážka pustiť pred časovačom aj počas odpovedania; pri voľbe **Po odhalení odpovede** až po odhalení.
 
+Ak má otázka ukážku po odhalení, použi **Odhaliť odpoveď a prehrať ukážku tu** pre zariadenie hostiteľa alebo **Odhaliť odpoveď a pustiť ukážku hráčom** pre ich zariadenia. Ak prehliadač automatické prehratie nepovolí, ukážku možno spustiť ručne. Samostatné **Odhaliť odpoveď** ukážku nespustí.
+
 Hráči si môžu v aktuálnej hre povoliť automatický pokus o prehratie. Ak prehliadač prehratie zablokuje alebo ho hráč nepovolil, prehrá ukážku ručne. Režim bez obrazu vyžaduje priamy mediálny odkaz; YouTube potrebuje viditeľný prehrávač. YouTube sa načíta len po ručnom zapnutí prehrávača alebo po povolení automatického pokusu a môže zaokrúhliť začiatok na najbližšiu kľúčovú snímku. Ak poskytovateľ nepovolí vložené prehrávanie, otvor zdroj v novej karte; mimo kvízu sa koniec klipu nemusí dodržať.
 
 Pri ukážke nastavenej na **Počas otázky** môže hostiteľ zvoliť **Spustiť časovač a prehrať tu** alebo **Spustiť časovač a pustiť hráčom**. V druhom prípade časovač beží aj hráčom, ktorí ešte musia ručne spustiť prehrávanie. Ak majú klip najprv celý vypočuť, spusti ukážku a časovač oddelene.

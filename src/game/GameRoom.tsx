@@ -244,6 +244,7 @@ function HostGame({ code, meta, connected, offset }: { code: string; meta: RoomM
   const [showNote, setShowNote] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [clipMode, setClipMode] = useState<{ questionId: string; mode: 'audio' | 'video' }>()
+  const [playRevealFor, setPlayRevealFor] = useState<string>()
   const url = inviteUrl(code, new URL(window.location.href))
 
   async function command(action: RoomAction | 'delete') {
@@ -271,6 +272,8 @@ function HostGame({ code, meta, connected, offset }: { code: string; meta: RoomM
   if (!state || !quiz.value) return <p role="status">Načítavam stav hry…</p>
   const current = quiz.value.questions[state.index]
   const availableClip = clipForPhase(current, state.phase)
+  const canReveal = state.phase === 'answering' || state.phase === 'locked'
+  const revealClip = canReveal ? clipForPhase(current, 'revealed') : undefined
   const presentation = availableClip?.provider === 'youtube' ? 'video'
     : clipMode && clipMode.questionId === current?.id ? clipMode.mode : availableClip?.presentation ?? 'video'
   const next = quiz.value.questions[state.index + 1]
@@ -333,7 +336,8 @@ function HostGame({ code, meta, connected, offset }: { code: string; meta: RoomM
           state.question && availableClip && availableClip.provider !== 'none' && (
             <ClipPlayer key={`${state.question.id}:${availableClip.stage}`}
               clip={{ ...availableClip, presentation: availableClip.provider === 'youtube' ? 'video' : availableClip.presentation }}
-              title="Ukážka na tomto zariadení" autoPlay={false}
+              title="Ukážka na tomto zariadení"
+              autoPlay={state.phase === 'revealed' && playRevealFor === state.question.id}
               timer={state.phase === 'preview' && !state.clip ? { disabled, start: () => command('open') } : undefined} />
           ),
           next && nextClip?.provider === 'direct' && (
@@ -369,7 +373,14 @@ function HostGame({ code, meta, connected, offset }: { code: string; meta: RoomM
           {state.phase === 'lobby' && control('Spustiť kvíz', 'question', true)}
           {state.phase === 'preview' && control('Spustiť časovač', 'open', true)}
           {state.phase === 'answering' && control('Uzavrieť odpovede', 'lock')}
-          {(state.phase === 'answering' || state.phase === 'locked') && control('Odhaliť odpoveď', 'reveal', true)}
+          {canReveal && control('Odhaliť odpoveď', 'reveal', true)}
+          {state.question && revealClip && revealClip.provider !== 'none' && <>
+            <button type="button" className="button quiz-secondary" disabled={disabled} onClick={() => {
+              const questionId = state.question?.id
+              void command('reveal').then((ok) => { if (ok) setPlayRevealFor(questionId) })
+            }}>Odhaliť odpoveď a prehrať ukážku tu</button>
+            {control('Odhaliť odpoveď a pustiť ukážku hráčom', 'reveal-with-clip')}
+          </>}
           {canAdvance && control('Ďalšia otázka a časovač', 'next-and-open', true)}
           {nextClip?.provider === 'direct' && <>
             {control('Ďalšia otázka a časovač – pustiť hráčom',

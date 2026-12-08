@@ -86,11 +86,12 @@ export async function updateGame(
       : action === 'next-and-open-clip-video' ? 'open-clip-video' : 'open')
   }
 
-  if ((action === 'reveal' || action === 'finish') && state.phase === 'answering') {
+  const revealing = action === 'reveal' || action === 'reveal-with-clip'
+  if ((revealing || action === 'finish') && state.phase === 'answering') {
     await commit('lock')
     expectedRevision += 1
   }
-  const answers = action === 'reveal' && state.question
+  const answers = revealing && state.question
     ? (await get(roomRef(code, `answers/${state.question.id}`))).val() as Record<string, Answer> | null
     : null
   await commit(action, answers ?? undefined)

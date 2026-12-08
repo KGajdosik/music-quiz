@@ -19,7 +19,7 @@ export type GameState = {
 export type LiveGame = { state: GameState; scores?: Scores }
 export type PrivateQuiz = { questions: QuizQuestion[]; speedBonus: boolean }
 export type HostAction = 'question' | 'open' | 'open-clip-audio' | 'open-clip-video' | 'lock' | 'reveal' | 'leaderboard' | 'finish'
-  | 'clip-video' | 'clip-audio' | 'clip-stop'
+  | 'reveal-with-clip' | 'clip-video' | 'clip-audio' | 'clip-stop'
 
 export const initialState: GameState = { phase: 'lobby', index: -1, revision: 0 }
 
@@ -101,9 +101,12 @@ export function advanceGame(
       delete locked.clip
       return { ...live, state: locked }
     }
-    case 'reveal': {
+    case 'reveal':
+    case 'reveal-with-clip': {
       const question = quiz.questions[state.index]
       if (state.phase !== 'locked' || !question || state.openedAt === undefined) return
+      const clip = action === 'reveal-with-clip' ? clipForPhase(question, 'revealed') : undefined
+      if (action === 'reveal-with-clip' && (!clip || clip.provider === 'none')) return
       const openedAt = state.openedAt
       const scores = { ...live.scores }
       for (const [uid, answer] of Object.entries(answers)) {
@@ -120,7 +123,8 @@ export function advanceGame(
         mask: answerMask(question.correctIndexes),
         ...(shareNote && question.presenterNote ? { note: question.presenterNote } : {}),
       }
-      return { state: { ...state, revision, phase: 'revealed', reveal }, scores }
+      return { state: { ...state, revision, phase: 'revealed', reveal,
+        ...(clip && { clip: { ...clip, presentation: clip.provider === 'youtube' ? 'video' : clip.presentation } }) }, scores }
     }
     case 'clip-video':
     case 'clip-audio': {

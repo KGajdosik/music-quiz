@@ -106,7 +106,8 @@ function DirectClip({ clip, src, autoPlay, timer, pending }: {
 function YouTubeClip({ clip, id, autoPlay }: { clip: PlayableClip; id: string; autoPlay: boolean }) {
   const mount = useRef<HTMLDivElement>(null)
   const player = useRef<YouTubePlayer | null>(null)
-  const [enabled, setEnabled] = useState(autoPlay)
+  const [manualEnabled, setManualEnabled] = useState(false)
+  const enabled = autoPlay || manualEnabled
   const [ready, setReady] = useState(false)
   const [playing, setPlaying] = useState(false)
   const [error, setError] = useState('')
@@ -184,7 +185,7 @@ function YouTubeClip({ clip, id, autoPlay }: { clip: PlayableClip; id: string; a
   }, [playing, end])
 
   return <>
-    {!enabled ? <button type="button" className="button quiz-secondary" onClick={() => setEnabled(true)}>
+    {!enabled ? <button type="button" className="button quiz-secondary" onClick={() => setManualEnabled(true)}>
       Načítať prehrávač YouTube
     </button> : <>
       <div ref={mount} className={`game-youtube${clip.presentation === 'audio' ? ' game-youtube-compact' : ''}`} />
