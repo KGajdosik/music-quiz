@@ -8,6 +8,7 @@ import {
 } from './game'
 
 let signingIn: Promise<string> | undefined
+export type RoomAction = HostAction | 'next-and-open'
 
 export function roomDatabase(): Database {
   if (!database) throw new Error('Živé miestnosti vyžadujú nastavenie Firebase.')
@@ -61,7 +62,7 @@ export async function storeAnswer(code: string, uid: string, questionId: string,
 }
 
 export async function updateGame(
-  code: string, state: GameState, quiz: PrivateQuiz, action: HostAction, shareNote = false,
+  code: string, state: GameState, quiz: PrivateQuiz, action: RoomAction, shareNote = false,
 ) {
   let expectedRevision = state.revision
   const liveRef = roomRef(code, 'live')
@@ -76,6 +77,12 @@ export async function updateGame(
       return next
     }, { applyLocally: false })
     if (!result.committed) throw new Error('Stav hry sa zmenil. Skontroluj aktuálnu otázku a skús znova.')
+  }
+
+  if (action === 'next-and-open') {
+    await commit('question')
+    expectedRevision += 1
+    return commit('open')
   }
 
   if ((action === 'reveal' || action === 'finish') && state.phase === 'answering') {

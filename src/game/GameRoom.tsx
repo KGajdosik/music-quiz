@@ -5,12 +5,12 @@ import { listQuizzes } from '../quiz/library'
 import type { Quiz } from '../quiz/model'
 import {
   answerDeadline, answerMask, inviteUrl, rankPlayers, roomCodePattern,
-  type Answer, type GameState, type HostAction, type LiveGame, type PrivateQuiz, type Profile, type RoomMeta,
+  type Answer, type GameState, type LiveGame, type PrivateQuiz, type Profile, type RoomMeta,
 } from './game'
 import { useConnection, useExpired, usePresence, useRoomValue } from './hooks'
 import { ClipPlayer } from './ClipPlayer'
 import { clipForPhase } from './clip'
-import { createRoom, deleteRoom, joinRoom, roomIdentity, storeAnswer, updateGame } from './rooms'
+import { createRoom, deleteRoom, joinRoom, roomIdentity, storeAnswer, updateGame, type RoomAction } from './rooms'
 import './game.css'
 
 function errorMessage(cause: unknown, fallback: string) {
@@ -246,7 +246,7 @@ function HostGame({ code, meta, connected, offset }: { code: string; meta: RoomM
   const [clipMode, setClipMode] = useState<{ questionId: string; mode: 'audio' | 'video' }>()
   const url = inviteUrl(code, new URL(window.location.href))
 
-  async function command(action: HostAction | 'delete') {
+  async function command(action: RoomAction | 'delete') {
     if (!connected || busy || !state || !quiz.value) return false
     setBusy(true)
     setError('')
@@ -255,8 +255,8 @@ function HostGame({ code, meta, connected, offset }: { code: string; meta: RoomM
         await deleteRoom(code)
         window.location.hash = 'host'
       } else {
+        if (action === 'question' || action === 'next-and-open') setShowNote(false)
         await updateGame(code, state, quiz.value, action, showNote)
-        if (action === 'question') setShowNote(false)
       }
       return true
     } catch (cause) {
@@ -274,10 +274,11 @@ function HostGame({ code, meta, connected, offset }: { code: string; meta: RoomM
   const presentation = availableClip?.provider === 'youtube' ? 'video'
     : clipMode && clipMode.questionId === current?.id ? clipMode.mode : availableClip?.presentation ?? 'video'
   const next = quiz.value.questions[state.index + 1]
+  const canAdvance = (state.phase === 'revealed' || state.phase === 'leaderboard') && !!next
   const playerList = Object.entries(profiles.value ?? {})
   const connectedCount = playerList.filter(([uid]) => !!presence.value?.[uid]).length
   const disabled = busy || !connected
-  const control = (label: string, action: HostAction, primary = false) => (
+  const control = (label: string, action: RoomAction, primary = false) => (
     <button type="button" className={`button ${primary ? 'button-primary' : 'quiz-secondary'}`}
       disabled={disabled} onClick={() => void command(action)}>{label}</button>
   )
@@ -311,7 +312,7 @@ function HostGame({ code, meta, connected, offset }: { code: string; meta: RoomM
         {state.phase === 'answering' && <HostClock state={state} offset={offset} />}
         {state.question && current && <>
           {state.phase === 'preview' ? (
-            <p>Otázka {state.index + 1} / {meta.questionCount} sa zobrazí po spustení časovača.</p>
+            <p>Pripájanie je uzavreté. Otázka {state.index + 1} / {meta.questionCount} sa zobrazí po spustení časovača.</p>
           ) : <>
             <p>Otázka {state.index + 1} / {meta.questionCount}{current.round ? ` · Kolo ${current.round}` : ''}
               {current.category ? ` · ${current.category}` : ''}</p>
@@ -354,11 +355,13 @@ function HostGame({ code, meta, connected, offset }: { code: string; meta: RoomM
             onChange={(event) => setShowNote(event.target.checked)} /> Zobraziť poznámku hráčom po odhalení</label>
         )}
         <div className="quiz-actions">
-          {state.phase === 'lobby' && control('Spustiť prvú otázku', 'question', true)}
+          {state.phase === 'lobby' && control('Spustiť kvíz', 'question', true)}
           {state.phase === 'preview' && control('Spustiť časovač', 'open', true)}
           {state.phase === 'answering' && control('Uzavrieť odpovede', 'lock')}
           {(state.phase === 'answering' || state.phase === 'locked') && control('Odhaliť odpoveď', 'reveal', true)}
-          {(state.phase === 'revealed' || state.phase === 'leaderboard') && next && control('Ďalšia otázka', 'question', true)}
+          {canAdvance && control('Ďalšia otázka a časovač', 'next-and-open', true)}
+          {canAdvance && clipForPhase(next, 'preview')?.provider === 'direct' &&
+            control('Pripraviť ďalšiu otázku', 'question')}
           {state.phase === 'revealed' && control(next && next.round !== current?.round ? 'Poradie po kole' : 'Zobraziť poradie', 'leaderboard')}
           {state.phase !== 'finished' && control('Ukončiť hru', 'finish', !next && state.phase === 'leaderboard')}
         </div>
@@ -411,7 +414,7 @@ function PlayerGame({ code, uid, name, connected, offset, joining }: {
         <input type="checkbox" checked={autoPlayClips} onChange={(event) => setAutoPlayClips(event.target.checked)} />
         Skúsiť automaticky prehrať ukážky, ktoré pustí hostiteľ (aj YouTube)
       </label>}
-      {state.phase === 'lobby' && <p>Počkaj, kým hostiteľ spustí prvú otázku.</p>}
+      {state.phase === 'lobby' && <p>Počkaj, kým hostiteľ spustí kvíz.</p>}
       {state.phase === 'preview' && <p>Otázka a možnosti sa zobrazia, keď hostiteľ spustí časovač.</p>}
       {state.clip && <ClipPlayer key={`${state.index}:${state.clip.stage}`} clip={state.clip} autoPlay={autoPlayClips} />}
       {state.phase !== 'preview' && state.question && <PlayerQuestion key={state.question.id} code={code} uid={uid} state={state}
