@@ -323,9 +323,12 @@ function HostGame({ code, meta, connected, offset }: { code: string; meta: RoomM
             <p>Otázka {state.index + 1} / {meta.questionCount}{current.round ? ` · Kolo ${current.round}` : ''}
               {current.category ? ` · ${current.category}` : ''}</p>
             <h2>{current.prompt}</h2>
-            <ul>{current.options.map((option, index) => (
-              <li key={index}>{option}{state.reveal && (state.reveal.mask & (1 << index)) !== 0 ? ' ✓ správne' : ''}</li>
-            ))}</ul>
+            <ul>{current.options.map((option, index) => {
+              const correct = !!(state.reveal && (state.reveal.mask & (1 << index)))
+              return <li key={index} className={correct ? 'game-host-correct' : undefined}>
+                {option}{correct ? ' ✓ správne' : ''}
+              </li>
+            })}</ul>
             <p>Prijaté odpovede: {Object.keys(answers.value ?? {}).length} / {playerList.length}</p>
           </>}
           {state.reveal && current.presenterNote && <p><strong>Poznámka pre hostiteľa:</strong> {current.presenterNote}</p>}

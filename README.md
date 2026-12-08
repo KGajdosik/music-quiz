@@ -25,7 +25,7 @@ Fialové tlačidlo **Zobraziť poradie** (pri prechode medzi kolami **Poradie po
 
 Na obrazovke hráča má každá možnosť vlastnú farbu a písmeno A–H. Pri otázke s jednou správnou možnosťou ťuknutie odpoveď hneď odošle a uzamkne. Pri otázke s viacerými správnymi možnosťami hráč najprv vyberie celú sadu a potom ju potvrdí. Výber označí fajka, správnosť až po odhalení text „✓ správne“.
 
-Pri hre na spoločnej obrazovke hostiteľ použije **Ukážka na tomto zariadení → Prehrať ukážku**. Klip sa prehrá len na jeho zariadení, v nastavenom rozsahu a fáze. Správne možnosti a text poznámky sa na hostiteľskej obrazovke ukážu až po odhalení. Hráči sa aj pri spoločnej obrazovke pripájajú a odpovedajú cez svoje zariadenia.
+Pri hre na spoločnej obrazovke hostiteľ použije **Ukážka na tomto zariadení → Prehrať ukážku**. Klip sa prehrá len na jeho zariadení, v nastavenom rozsahu a fáze. Až po odhalení sa správne možnosti vrátane označenia **✓ správne** zvýraznia zelenou a zobrazí sa text poznámky. Hráči sa aj pri spoločnej obrazovke pripájajú a odpovedajú cez svoje zariadenia.
 
 Pri hre na diaľku hostiteľ vyberie **Video so zvukom** alebo **Len zvuk**, potom klikne na **Pustiť hráčom**. Táto voľba nespustí prehrávanie u hostiteľa; **Zastaviť u hráčov** nezastaví jeho lokálnu ukážku. Pri voľbe **Počas otázky** sa dá ukážka pustiť pred časovačom aj počas odpovedania; pri voľbe **Po odhalení odpovede** až po odhalení.
 
