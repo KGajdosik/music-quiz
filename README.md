@@ -18,7 +18,7 @@ Ak je nakonfigurované Supabase úložisko, pri každej ukážke je možnosť **
 
 1. Ulož kvíz a vyber **Nová miestnosť**. Vyber kvíz, kategórie a nastavenie bonusu za rýchlosť.
 2. Pošli hráčom odkaz alebo osemmiestny kód. Hráči sa pridajú v čakárni pod prezývkou bez registrácie.
-3. Zobraz otázku a samostatne spusti časovač. Hráči môžu odoslať jednu voľbu alebo jednu sadu možností. Hostiteľ môže odpovede uzavrieť alebo odhaliť správnu odpoveď aj pred vypršaním času.
+3. Zobraz otázku a spusti časovač samostatne alebo spolu s ukážkou. Hráči môžu odoslať jednu voľbu alebo jednu sadu možností. Hostiteľ môže odpovede uzavrieť alebo odhaliť správnu odpoveď aj pred vypršaním času.
 4. Po odhalení sa pripočítajú body. Môžeš zobraziť priebežné poradie, prejsť na ďalšiu otázku alebo ukončiť hru konečným poradím.
 
 Pri hre na spoločnej obrazovke hostiteľ použije **Ukážka na tomto zariadení → Prehrať ukážku**. Klip sa prehrá len na jeho zariadení, v nastavenom rozsahu a fáze. Správne možnosti a text poznámky sa na hostiteľskej obrazovke ukážu až po odhalení. Hráči sa aj pri spoločnej obrazovke pripájajú a odpovedajú cez svoje zariadenia.
@@ -26,6 +26,8 @@ Pri hre na spoločnej obrazovke hostiteľ použije **Ukážka na tomto zariaden�
 Pri hre na diaľku hostiteľ vyberie **Video so zvukom** alebo **Len zvuk**, potom klikne na **Pustiť hráčom**. Táto voľba nespustí prehrávanie u hostiteľa; **Zastaviť u hráčov** nezastaví jeho lokálnu ukážku. Pri voľbe **Počas otázky** sa dá ukážka pustiť pred časovačom aj počas odpovedania; pri voľbe **Po odhalení odpovede** až po odhalení.
 
 Hráči si môžu v aktuálnej hre povoliť automatický pokus o prehratie. Ak prehliadač prehratie zablokuje alebo ho hráč nepovolil, prehrá ukážku ručne. Režim bez obrazu vyžaduje priamy mediálny odkaz; YouTube potrebuje viditeľný prehrávač. YouTube sa načíta len po ručnom zapnutí prehrávača alebo po povolení automatického pokusu a môže zaokrúhliť začiatok na najbližšiu kľúčovú snímku. Ak poskytovateľ nepovolí vložené prehrávanie, otvor zdroj v novej karte; mimo kvízu sa koniec klipu nemusí dodržať.
+
+Pri ukážke nastavenej na **Počas otázky** môže hostiteľ zvoliť **Spustiť časovač a prehrať tu** alebo **Spustiť časovač a pustiť hráčom**. V druhom prípade časovač beží aj hráčom, ktorí ešte musia ručne spustiť prehrávanie. Ak majú klip najprv celý vypočuť, spusti ukážku a časovač oddelene.
 
 Obnovenie rovnakej stránky zachová rolu, prezývku aj odoslanú odpoveď, pokiaľ prehliadač zachoval anonymnú reláciu. Hostiteľ môže miestnosť a jej údaje vymazať, vrátane po uplynutí šesťhodinovej platnosti; samotné vypršanie ju sprístupní už len na upratanie hostiteľovi, nezmaže ju automaticky. Kvíz v lokálnej knižnici zostane. Databázový prístup k správnym odpovediam a poznámkam má pred odhalením len hostiteľ; poznámka sa pri odhalení zverejní na zariadeniach hráčov iba na jeho žiadosť.
 

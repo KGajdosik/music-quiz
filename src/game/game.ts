@@ -18,7 +18,7 @@ export type GameState = {
 }
 export type LiveGame = { state: GameState; scores?: Scores }
 export type PrivateQuiz = { questions: QuizQuestion[]; speedBonus: boolean }
-export type HostAction = 'question' | 'open' | 'lock' | 'reveal' | 'leaderboard' | 'finish'
+export type HostAction = 'question' | 'open' | 'open-clip-audio' | 'open-clip-video' | 'lock' | 'reveal' | 'leaderboard' | 'finish'
   | 'clip-video' | 'clip-audio' | 'clip-stop'
 
 export const initialState: GameState = { phase: 'lobby', index: -1, revision: 0 }
@@ -87,6 +87,14 @@ export function advanceGame(
     case 'open':
       if (state.phase !== 'preview') return
       return { ...live, state: { ...state, revision, phase: 'answering', openedAt: openAt } }
+    case 'open-clip-audio':
+    case 'open-clip-video': {
+      if (state.phase !== 'preview' || state.clip) return
+      const clip = clipForPhase(quiz.questions[state.index], state.phase)
+      if (clip?.provider !== 'direct') return
+      return { ...live, state: { ...state, revision, phase: 'answering', openedAt: openAt,
+        clip: { ...clip, presentation: action === 'open-clip-audio' ? 'audio' : 'video' } } }
+    }
     case 'lock': {
       if (state.phase !== 'answering') return
       const locked: GameState = { ...state, revision, phase: 'locked' }

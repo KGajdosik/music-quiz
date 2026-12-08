@@ -70,7 +70,9 @@ export async function updateGame(
       if (!live || live.state.revision !== expectedRevision) return
       const next = advanceGame(live, quiz, action, 0, answers, shareNote)
       if (!next) return
-      if (action === 'open') return { ...next, state: { ...next.state, openedAt: serverTimestamp() } }
+      if (live.state.phase === 'preview' && next.state.phase === 'answering') {
+        return { ...next, state: { ...next.state, openedAt: serverTimestamp() } }
+      }
       return next
     }, { applyLocally: false })
     if (!result.committed) throw new Error('Stav hry sa zmenil. Skontroluj aktuálnu otázku a skús znova.')

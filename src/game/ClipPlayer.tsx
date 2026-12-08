@@ -4,13 +4,16 @@ import type { LiveClip } from './clip'
 import { loadYouTube, type YouTubePlayer } from './youtube'
 
 type PlayableClip = Exclude<LiveClip, { provider: 'none' }>
+type TimerControl = { disabled: boolean; start: () => Promise<boolean> }
 
 function enforceRange(element: HTMLMediaElement, start: number, end: number) {
   if (element.currentTime >= end) element.pause()
   else if (!element.seeking && element.currentTime < start) element.currentTime = start
 }
 
-export function ClipPlayer({ clip, autoPlay, title = 'Hudobná ukážka' }: { clip: LiveClip; autoPlay: boolean; title?: string }) {
+export function ClipPlayer({ clip, autoPlay, title = 'Hudobná ukážka', timer }: {
+  clip: LiveClip; autoPlay: boolean; title?: string; timer?: TimerControl
+}) {
   if (clip.provider === 'none' || (clip.provider === 'youtube' && clip.stage !== 'afterReveal') || mediaKind(clip.url) !== clip.provider
     || !Number.isFinite(clip.start) || clip.start < 0 || !Number.isFinite(clip.end) || clip.end <= clip.start) {
     return <p className="quiz-muted">Hudobná ukážka nie je dostupná. Hostiteľ potrebuje platný priamy odkaz a časový rozsah.</p>
@@ -22,7 +25,7 @@ export function ClipPlayer({ clip, autoPlay, title = 'Hudobná ukážka' }: { cl
   return <section className="game-clip" aria-label={title}>
     <h3>{title}</h3>
     <p>Od {clip.start} s do {clip.end} s</p>
-    {id ? <YouTubeClip clip={clip} id={id} autoPlay={autoPlay} /> : <DirectClip clip={clip} src={url.href} autoPlay={autoPlay} />}
+    {id ? <YouTubeClip clip={clip} id={id} autoPlay={autoPlay} /> : <DirectClip clip={clip} src={url.href} autoPlay={autoPlay} timer={timer} />}
     <details>
       <summary>Nefunguje prehrávač?</summary>
       <p>Mimo kvízu zdroj nemusí dodržať nastavený rozsah klipu.</p>
@@ -31,7 +34,9 @@ export function ClipPlayer({ clip, autoPlay, title = 'Hudobná ukážka' }: { cl
   </section>
 }
 
-function DirectClip({ clip, src, autoPlay }: { clip: PlayableClip; src: string; autoPlay: boolean }) {
+function DirectClip({ clip, src, autoPlay, timer }: {
+  clip: PlayableClip; src: string; autoPlay: boolean; timer?: TimerControl
+}) {
   const media = useRef<HTMLMediaElement | null>(null)
   const attachMedia = useCallback((element: HTMLMediaElement | null) => {
     if (!element) media.current?.pause()
@@ -89,6 +94,11 @@ function DirectClip({ clip, src, autoPlay }: { clip: PlayableClip; src: string; 
     }}>
       {playing ? 'Pozastaviť ukážku' : 'Prehrať ukážku'}
     </button>
+    {timer && <button type="button" className="button button-primary" disabled={timer.disabled} onClick={() => {
+      const started = media.current?.paused ? media.current : null
+      play()
+      void timer.start().then((ok) => { if (!ok && started === media.current) started?.pause() })
+    }}>Spustiť časovač a prehrať tu</button>}
     {error && <p role="alert" className="quiz-error">{error}</p>}
   </>
 }

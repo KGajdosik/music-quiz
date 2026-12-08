@@ -53,10 +53,16 @@ describe('game progression', () => {
       ...eligible.state, revision: playing.state.revision + 1,
     })
     if (playbackStage === 'duringQuestion') {
+      expect(advanceGame(eligible, quiz, 'open-clip-video', 5000)?.state).toEqual({
+        ...eligible.state, revision: eligible.state.revision + 1, phase: 'answering', openedAt: 5000,
+        clip: { ...clip, presentation: 'video' },
+      })
+      expect(advanceGame(playing, quiz, 'open-clip-video', 5000)).toBeUndefined()
       const answering = advanceGame(playing, quiz, 'open', 1)!
       expect(answering.state.clip).toEqual(clip)
       expect(advanceGame(answering, quiz, 'lock', 0)?.state.clip).toBeUndefined()
     } else {
+      expect(advanceGame(preview, quiz, 'open-clip-audio', 5000)).toBeUndefined()
       expect(advanceGame(playing, quiz, 'leaderboard', 0)?.state.clip).toBeUndefined()
     }
   })

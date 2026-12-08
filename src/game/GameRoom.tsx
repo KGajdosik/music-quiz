@@ -246,7 +246,7 @@ function HostGame({ code, meta, connected, offset }: { code: string; meta: RoomM
   const url = inviteUrl(code, new URL(window.location.href))
 
   async function command(action: HostAction | 'delete') {
-    if (!connected || busy || !state || !quiz.value) return
+    if (!connected || busy || !state || !quiz.value) return false
     setBusy(true)
     setError('')
     try {
@@ -257,8 +257,10 @@ function HostGame({ code, meta, connected, offset }: { code: string; meta: RoomM
         await updateGame(code, state, quiz.value, action, showNote)
         if (action === 'question') setShowNote(false)
       }
+      return true
     } catch (cause) {
       setError(errorMessage(cause, 'Zmenu sa nepodarilo uložiť. Skontroluj pripojenie a skús znova.'))
+      return false
     } finally {
       setBusy(false)
     }
@@ -313,7 +315,8 @@ function HostGame({ code, meta, connected, offset }: { code: string; meta: RoomM
           {availableClip && availableClip.provider !== 'none' && (
             <ClipPlayer key={`${state.question.id}:${availableClip.stage}`}
               clip={{ ...availableClip, presentation: availableClip.provider === 'youtube' ? 'video' : availableClip.presentation }}
-              title="Ukážka na tomto zariadení" autoPlay={false} />
+              title="Ukážka na tomto zariadení" autoPlay={false}
+              timer={state.phase === 'preview' && !state.clip ? { disabled, start: () => command('open') } : undefined} />
           )}
           {availableClip && availableClip.provider !== 'none' && !state.clip && <>
             <label>Čo uvidia hráči
@@ -326,6 +329,8 @@ function HostGame({ code, meta, connected, offset }: { code: string; meta: RoomM
             </label>
             {availableClip.provider === 'youtube' && <p className="quiz-muted">YouTube vyžaduje viditeľný prehrávač. Pre režim bez obrazu použi priamy mediálny odkaz.</p>}
             {control('Pustiť hráčom', presentation === 'audio' ? 'clip-audio' : 'clip-video')}
+            {state.phase === 'preview' && availableClip.provider === 'direct' &&
+              control('Spustiť časovač a pustiť hráčom', presentation === 'audio' ? 'open-clip-audio' : 'open-clip-video', true)}
           </>}
           {state.clip && control('Zastaviť u hráčov', 'clip-stop')}
           {state.phase === 'preview' && availableClip && availableClip.provider !== 'none' &&
