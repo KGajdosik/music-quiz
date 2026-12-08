@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import { QRCodeSVG } from 'qrcode.react'
 import { firebaseReady } from '../firebase'
 import { listQuizzes } from '../quiz/library'
 import type { Quiz } from '../quiz/model'
@@ -294,6 +295,12 @@ function HostGame({ code, meta, connected, offset }: { code: string; meta: RoomM
             .catch(() => setError('Odkaz sa nepodarilo skopírovať. Skopíruj ho z poľa vyššie.'))
         }}>Kopírovať odkaz</button>
         {notice && <p role="status">{notice}</p>}
+        {state.phase === 'lobby' && (
+          <figure className="game-join-qr">
+            <QRCodeSVG value={url} size={280} level="M" marginSize={4} role="img" title="QR kód na pripojenie k hre" />
+            <figcaption>Naskenuj kód fotoaparátom v mobile a pripoj sa k hre.</figcaption>
+          </figure>
+        )}
         <h3>Hráči ({connectedCount} online / {playerList.length})</h3>
         {playerList.length === 0 ? <p>Čakáme na hráčov.</p> : (
           <ul>{playerList.map(([uid, player]) => <li key={uid}>{player.name} · {presence.value?.[uid] ? 'online' : 'offline'}</li>)}</ul>
@@ -441,14 +448,19 @@ function PlayerQuestion({ code, uid, state, question, connected, offset, autoPla
   const deadline = answerDeadline(state)
   const remaining = useRemaining(state, offset)
 
-  async function submit(event: FormEvent) {
-    event.preventDefault()
-    if (!picks.length || !allowed || offset === null || deadline === undefined || Date.now() + offset >= deadline) return
+  async function submit(selection: number[]) {
+    if (!selection.length || !allowed || offset === null || deadline === undefined) return
+    if (Date.now() + offset >= deadline) {
+      setError('Čas na odpoveď sa skončil.')
+      return
+    }
+    if (!question.multi) setPicks(selection)
     setBusy(true)
     setError('')
     try {
-      await storeAnswer(code, uid, question.id, answerMask(picks))
+      await storeAnswer(code, uid, question.id, answerMask(selection))
     } catch {
+      if (!question.multi) setPicks([])
       setError('Odpoveď sa nepodarilo uložiť. Čas mohol vypršať alebo už bola odoslaná.')
     } finally {
       setBusy(false)
@@ -457,24 +469,33 @@ function PlayerQuestion({ code, uid, state, question, connected, offset, autoPla
   const allowed = !receipt.value && !receipt.error && !receipt.loading && !busy && connected && state.phase === 'answering' && remaining > 0
   const revealed = state.reveal
   return (
-    <form className="game-form" onSubmit={(event) => void submit(event)}>
+    <form className="game-form" onSubmit={(event) => {
+      event.preventDefault()
+      if (question.multi) void submit(picks)
+    }}>
       <h2>{question.prompt}</h2>
       {state.clip && <ClipPlayer key={state.clip.stage} clip={state.clip} autoPlay={autoPlayClips} />}
       {state.phase === 'answering' && <p className="game-timer">Zostáva: <strong>{remaining} s</strong></p>}
-      <p>{question.multi ? 'Vyber všetky správne možnosti.' : 'Vyber jednu možnosť.'}</p>
+      <p>{question.multi ? 'Vyber všetky správne možnosti a potvrď výber.' : 'Ťuknutím na možnosť ju hneď odošleš.'}</p>
       <div className="game-options" role="group" aria-label="Možnosti odpovede">
         {question.options.map((option, index) => {
           const selected = receipt.value && !busy ? !!(receipt.value.mask & (1 << index)) : picks.includes(index)
           const correct = !!(revealed && (revealed.mask & (1 << index)))
           return <button type="button" key={index} aria-pressed={selected}
-            className={`button quiz-secondary ${correct ? 'game-correct' : ''}`} disabled={!allowed} onClick={() => {
-              setPicks(question.multi ? selected ? picks.filter((pick) => pick !== index) : [...picks, index] : [index])
-            }}>{option}{correct ? ' ✓ správne' : ''}</button>
+            className={`button game-option${correct ? ' game-correct' : ''}`} disabled={!allowed} onClick={() => {
+              if (question.multi) setPicks(selected ? picks.filter((pick) => pick !== index) : [...picks, index])
+              else void submit([index])
+            }}>
+            <span className="game-option-letter" aria-hidden="true">{'ABCDEFGH'[index]}</span>
+            <span className="game-option-text">{option}{correct ? ' ✓ správne' : ''}</span>
+            {selected && <span aria-hidden="true">✓</span>}
+          </button>
         })}
       </div>
-      {state.phase === 'answering' && !receipt.value && remaining > 0 && (
+      {question.multi && state.phase === 'answering' && !receipt.value && remaining > 0 && (
         <button className="button button-primary" disabled={!allowed || !picks.length}>{busy ? 'Odosielam…' : 'Odoslať odpoveď'}</button>
       )}
+      {!question.multi && busy && <p role="status">Odosielam odpoveď…</p>}
       {receipt.value && !busy && !revealed && <p role="status">Odpoveď je uložená. Počkaj na odhalenie.</p>}
       {!receipt.value && (state.phase === 'locked' || (state.phase === 'answering' && remaining === 0)) && (
         <p role="status">Čas na odpoveď sa skončil. Počkaj na odhalenie.</p>

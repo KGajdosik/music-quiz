@@ -48,24 +48,84 @@
   color: var(--muted);
 }
 
+.game-join-qr {
+  width: min(100%, 280px);
+  margin: 1rem auto;
+  text-align: center;
+}
+
+.game-join-qr svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.game-join-qr figcaption {
+  margin-top: 0.5rem;
+  color: var(--muted);
+}
+
 .game-timer {
   font-variant-numeric: tabular-nums;
   color: var(--lime);
 }
 
-.game-options .button {
-  justify-content: flex-start;
-  min-height: 50px;
-  padding-block: 0.5rem;
-  text-align: left;
-  overflow-wrap: anywhere;
+.game-options {
+  grid-template-columns: minmax(0, 1fr);
 }
 
-.game-options .button[aria-pressed='true'],
-.game-options .game-correct {
-  border-color: var(--lime);
-  color: var(--lime);
+@media (min-width: 600px) {
+  .game-options {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.game-options .game-option {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 0.75rem;
+  min-height: 56px;
+  padding: 0.65rem 0.85rem;
+  border: 2px solid transparent;
+  color: #fff;
+  background: var(--answer-color);
+  text-align: left;
+  overflow-wrap: anywhere;
   opacity: 1;
+}
+
+.game-option:nth-child(1) { --answer-color: #b91c38; }
+.game-option:nth-child(2) { --answer-color: #2454b8; }
+.game-option:nth-child(3) { --answer-color: #956000; }
+.game-option:nth-child(4) { --answer-color: #267437; }
+.game-option:nth-child(5) { --answer-color: #7339a6; }
+.game-option:nth-child(6) { --answer-color: #08706f; }
+.game-option:nth-child(7) { --answer-color: #a24616; }
+.game-option:nth-child(8) { --answer-color: #4e567b; }
+
+.game-option-letter {
+  display: grid;
+  width: 1.75rem;
+  aspect-ratio: 1;
+  place-items: center;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+}
+
+.game-option-text {
+  min-width: 0;
+}
+
+.game-options .game-option:enabled:hover {
+  background: color-mix(in srgb, var(--answer-color), #000 12%);
+}
+
+.game-options .game-option[aria-pressed='true'] {
+  border-color: currentColor;
+}
+
+.game-options .game-option.game-correct {
+  border-color: var(--lime);
 }
 
 .game-ranking {

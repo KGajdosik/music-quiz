@@ -17,9 +17,11 @@ Ak je nakonfigurované Supabase úložisko, pri každej ukážke je možnosť **
 ## Živá hra
 
 1. Ulož kvíz a vyber **Nová miestnosť**. Vyber kvíz, kategórie a nastavenie bonusu za rýchlosť.
-2. Pošli hráčom odkaz alebo osemmiestny kód. Hráči sa pridajú v čakárni pod prezývkou bez registrácie.
+2. Pošli hráčom odkaz alebo osemmiestny kód. Pri premietaní stačí zobraziť hostiteľskú čakáreň: hráči naskenujú QR kód fotoaparátom v mobile a pridajú sa pod prezývkou bez registrácie.
 3. Zobraz otázku a spusti časovač samostatne alebo spolu s ukážkou. Hráči môžu odoslať jednu voľbu alebo jednu sadu možností. Hostiteľ môže odpovede uzavrieť alebo odhaliť správnu odpoveď aj pred vypršaním času.
 4. Po odhalení sa pripočítajú body. Môžeš zobraziť priebežné poradie, prejsť na ďalšiu otázku alebo ukončiť hru konečným poradím.
+
+Na obrazovke hráča má každá možnosť vlastnú farbu a písmeno A–H. Pri otázke s jednou správnou možnosťou ťuknutie odpoveď hneď odošle a uzamkne. Pri otázke s viacerými správnymi možnosťami hráč najprv vyberie celú sadu a potom ju potvrdí. Výber označí fajka, správnosť až po odhalení text „✓ správne“.
 
 Pri hre na spoločnej obrazovke hostiteľ použije **Ukážka na tomto zariadení → Prehrať ukážku**. Klip sa prehrá len na jeho zariadení, v nastavenom rozsahu a fáze. Správne možnosti a text poznámky sa na hostiteľskej obrazovke ukážu až po odhalení. Hráči sa aj pri spoločnej obrazovke pripájajú a odpovedajú cez svoje zariadenia.
 

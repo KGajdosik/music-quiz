@@ -72,7 +72,12 @@ test('host and two players finish a game and keep identities and answers after r
     await host.getByLabel('Text otázky').fill('Otázka z druhého kola')
     await host.getByRole('textbox', { name: 'Možnosť 1', exact: true }).fill('Áno')
     await host.getByRole('textbox', { name: 'Možnosť 2', exact: true }).fill('Nie')
+    for (let index = 3; index <= 8; index++) {
+      await host.getByRole('button', { name: 'Pridať možnosť' }).click()
+      await host.getByRole('textbox', { name: `Možnosť ${index}`, exact: true }).fill(`Odpoveď ${index}`)
+    }
     await host.getByRole('checkbox', { name: 'Správna: možnosť 1' }).check()
+    await host.getByRole('checkbox', { name: 'Správna: možnosť 3' }).check()
     await host.getByRole('textbox', { name: 'Kolo', exact: true }).fill('2')
     await host.getByLabel('Priamy odkaz na klip').fill(`${baseURL}/test-clip.wav`)
     await host.getByLabel(/Začiatok/).fill('1')
@@ -88,6 +93,8 @@ test('host and two players finish a game and keep identities and answers after r
     await expect(invite).toHaveValue(/#join=[A-Z2-9]{8}$/)
     const inviteLink = await invite.inputValue()
     const code = new URL(inviteLink).hash.split('=')[1]
+    const qr = host.getByRole('img', { name: 'QR kód na pripojenie k hre' })
+    await expect(qr).toBeVisible()
 
     const playerA = await alice.newPage()
     const playerB = await boris.newPage()
@@ -126,6 +133,7 @@ test('host and two players finish a game and keep identities and answers after r
     await expect(host.getByText('Hráči (2 online / 2)')).toBeVisible()
     await playerA.getByRole('checkbox', { name: /Skúsiť automaticky prehrať ukážky/ }).check()
     await host.getByRole('button', { name: 'Spustiť prvú otázku' }).click()
+    await expect(qr).toHaveCount(0)
     await expect(playerA.getByRole('button', { name: 'Druhá', exact: true })).toBeDisabled()
     await expect(playerA.getByText('Poznámka až po odhalení')).toHaveCount(0)
     const clip = playerA.getByRole('region', { name: 'Hudobná ukážka' })
@@ -152,10 +160,12 @@ test('host and two players finish a game and keep identities and answers after r
     await expect.poll(() => clipState(audio)).toEqual({ paused: false, time: expect.closeTo(1.25, 0) })
     await host.getByRole('button', { name: 'Zastaviť u hráčov' }).click()
     await expect(clip).toHaveCount(0)
+    await expect(playerA.getByRole('button', { name: 'Odoslať odpoveď' })).toHaveCount(0)
     await playerA.getByRole('button', { name: 'Druhá', exact: true }).click()
-    await playerA.getByRole('button', { name: 'Odoslať odpoveď' }).click()
+    await expect(playerA.getByRole('button', { name: 'Druhá', exact: true })).toHaveAttribute('aria-pressed', 'true')
+    await expect(playerA.getByText(/Odpoveď je uložená/)).toBeVisible()
+    await expect(playerA.getByRole('button', { name: 'Prvá', exact: true })).toBeDisabled()
     await playerB.getByRole('button', { name: 'Prvá', exact: true }).click()
-    await playerB.getByRole('button', { name: 'Odoslať odpoveď' }).click()
     await expect(host.getByText('Prijaté odpovede: 2 / 2')).toBeVisible()
     await playerA.reload()
     await expect(playerA.getByText('Hráš ako Alica.')).toBeVisible()
@@ -167,6 +177,7 @@ test('host and two players finish a game and keep identities and answers after r
     await host.getByRole('button', { name: 'Odhaliť odpoveď' }).click()
     await expect(clip).toHaveCount(0)
     await expect(playerA.getByText('Správna odpoveď!', { exact: true })).toBeVisible()
+    await expect(playerA.getByRole('button', { name: 'Druhá ✓ správne', exact: true })).toBeDisabled()
     await expect(host.getByText('Druhá ✓ správne', { exact: true })).toBeVisible()
     await expect(host.getByText('Poznámka až po odhalení')).toBeVisible()
     await expect(hostAudio).toHaveAttribute('src', /bonus-clip\.wav#t=0\.5,1\.25$/)
@@ -188,6 +199,24 @@ test('host and two players finish a game and keep identities and answers after r
     await expect.poll(() => clipState(hostClip.locator('video'))).toEqual({ paused: false, time: expect.closeTo(1, 0) })
     await expect(playerA.getByText(/Zostáva:/)).toBeVisible()
     await expect(clip).toHaveCount(0)
+    const options = playerA.getByRole('group', { name: 'Možnosti odpovede' }).getByRole('button')
+    await expect(options).toHaveCount(8)
+    const colors = [[185, 28, 56], [36, 84, 184], [149, 96, 0], [38, 116, 55],
+      [115, 57, 166], [8, 112, 111], [162, 70, 22], [78, 86, 123]]
+    for (const [index, color] of colors.entries()) {
+      await expect(options.nth(index)).toHaveCSS('background-color', `rgb(${color.join(', ')})`)
+      await expect(options.nth(index)).toHaveCSS('color', 'rgb(255, 255, 255)')
+      const [r, g, b] = color.map((value) => {
+        const channel = value / 255
+        return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4
+      })
+      expect(1.05 / (0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05)).toBeGreaterThanOrEqual(4.5)
+    }
+    await playerB.getByRole('button', { name: 'Áno', exact: true }).click()
+    await expect(host.getByText('Prijaté odpovede: 0 / 2')).toBeVisible()
+    await playerB.getByRole('button', { name: 'Odpoveď 3', exact: true }).click()
+    await playerB.getByRole('button', { name: 'Odoslať odpoveď' }).click()
+    await expect(host.getByText('Prijaté odpovede: 1 / 2')).toBeVisible()
     await host.getByRole('button', { name: 'Uzavrieť odpovede' }).click()
     await expect(playerA.getByText('Čas na odpoveď sa skončil.', { exact: false })).toBeVisible()
     await expect(host.getByText(/✓ správne/)).toHaveCount(0)
@@ -202,6 +231,7 @@ test('host and two players finish a game and keep identities and answers after r
     await expect.poll(() => clipState(video)).toEqual({ paused: false, time: expect.closeTo(1, 0) })
     await expect.poll(() => clipState(video)).toEqual({ paused: true, time: expect.closeTo(2, 1) })
     await expect(playerA.getByText('Bez odpovede.')).toBeVisible()
+    await expect(playerB.getByText('Správna odpoveď!', { exact: true })).toBeVisible()
     await host.getByRole('button', { name: 'Ukončiť hru' }).click()
     await expect(playerB.getByRole('heading', { name: 'Konečné poradie' })).toBeVisible()
     await expect(playerA.getByText('Tvoje body: 1000')).toBeVisible()
