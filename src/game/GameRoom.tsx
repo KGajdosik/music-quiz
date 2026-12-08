@@ -375,7 +375,7 @@ function HostGame({ code, meta, connected, offset }: { code: string; meta: RoomM
           {state.phase === 'answering' && control('Uzavrieť odpovede', 'lock')}
           {canReveal && control('Odhaliť odpoveď', 'reveal', true)}
           {state.question && revealClip && revealClip.provider !== 'none' && <>
-            <button type="button" className="button quiz-secondary" disabled={disabled} onClick={() => {
+            <button type="button" className="button button-primary" disabled={disabled} onClick={() => {
               const questionId = state.question?.id
               void command('reveal').then((ok) => { if (ok) setPlayRevealFor(questionId) })
             }}>Odhaliť odpoveď a prehrať ukážku tu</button>

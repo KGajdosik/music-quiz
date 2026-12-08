@@ -242,7 +242,13 @@ test('host and two players finish a game and keep identities and answers after r
     await host.reload()
     await expect(host.getByText('Prijaté odpovede: 2 / 2')).toBeVisible()
     await host.getByRole('checkbox', { name: 'Zobraziť poznámku hráčom po odhalení' }).check()
-    await host.getByRole('button', { name: 'Odhaliť odpoveď a prehrať ukážku tu', exact: true }).click()
+    const reveal = host.getByRole('button', { name: 'Odhaliť odpoveď', exact: true })
+    const revealAndPlay = host.getByRole('button', { name: 'Odhaliť odpoveď a prehrať ukážku tu', exact: true })
+    for (const button of [reveal, revealAndPlay]) {
+      await expect(button).toHaveCSS('background-color', 'rgb(215, 243, 106)')
+      await expect(button).toHaveCSS('color', 'rgb(22, 26, 11)')
+    }
+    await revealAndPlay.click()
     await expect(hostAudio).toHaveAttribute('src', /bonus-clip\.wav#t=0\.5,1\.25$/)
     await expect.poll(() => clipState(hostAudio)).toEqual({ paused: false, time: expect.closeTo(0.5, 0) })
     await expect(clip).toHaveCount(0)
