@@ -19,7 +19,7 @@ Ak je nakonfigurované Supabase úložisko, pri každej ukážke je možnosť **
 1. Ulož kvíz a vyber **Nová miestnosť**. Vyber kvíz, kategórie a nastavenie bonusu za rýchlosť.
 2. Pošli hráčom odkaz alebo osemmiestny kód. Pri premietaní stačí zobraziť hostiteľskú čakáreň: hráči naskenujú QR kód fotoaparátom v mobile a pridajú sa pod prezývkou bez registrácie.
 3. Klikni na **Spustiť kvíz**. Noví hráči sa už nepripoja, ale otázka ani možnosti sa ešte nezobrazia. Prvú otázku zobrazí obom stranám až spustenie časovača, samostatne alebo spolu s ukážkou.
-4. Po odhalení sa pripočítajú body. Môžeš zobraziť priebežné poradie, ukončiť hru alebo kliknúť na **Ďalšia otázka a časovač**, čím otázku hneď zobrazíš a spustíš odpovedanie. Ak ďalšia otázka má ukážku na prehratie počas otázky, môžeš ju najprv otvoriť cez **Pripraviť ďalšiu otázku** a časovač spustiť až potom.
+4. Po každom odhalení sa pripočítajú body a hostiteľ hneď uvidí prvých troch hráčov na stupňoch víťazov. Hráč na svojom zariadení vidí len vlastné body a umiestnenie, aj na konci hry. Pri remíze sa zobrazí rovnaké miesto. Tlačidlom **Ďalšia otázka a časovač** zobrazíš ďalšiu otázku a spustíš odpovedanie. Ak má ukážku na prehratie počas otázky, môžeš ju najprv otvoriť cez **Pripraviť ďalšiu otázku**.
 
 Na obrazovke hráča má každá možnosť vlastnú farbu a písmeno A–H. Pri otázke s jednou správnou možnosťou ťuknutie odpoveď hneď odošle a uzamkne. Pri otázke s viacerými správnymi možnosťami hráč najprv vyberie celú sadu a potom ju potvrdí. Výber označí fajka, správnosť až po odhalení text „✓ správne“.
 

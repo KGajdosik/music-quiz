@@ -311,6 +311,8 @@ function HostGame({ code, meta, connected, offset }: { code: string; meta: RoomM
       <div className="quiz-panel">
         <p className="eyebrow">{phaseLabel(state.phase)}</p>
         {state.phase === 'answering' && <HostClock state={state} offset={offset} />}
+        {(state.phase === 'revealed' || state.phase === 'leaderboard' || state.phase === 'finished') &&
+          <Podium profiles={profiles.value} live={live.value} final={state.phase === 'finished'} />}
         {state.question && current && <>
           {state.phase === 'preview' ? (
             <p>Pripájanie je uzavreté. Otázka {state.index + 1} / {meta.questionCount} sa zobrazí po spustení časovača.</p>
@@ -359,8 +361,6 @@ function HostGame({ code, meta, connected, offset }: { code: string; meta: RoomM
           {state.phase === 'preview' && availableClip && availableClip.provider !== 'none' &&
             <p className="quiz-muted">Keď ukážka dohrá na zdieľanej obrazovke alebo u hráčov, spusti časovač.</p>}
         </>}
-        {state.phase === 'finished' && <h2>Konečné poradie</h2>}
-        {(state.phase === 'leaderboard' || state.phase === 'finished') && <Leaderboard profiles={profiles.value} live={live.value} />}
         {['answering', 'locked'].includes(state.phase) && current?.presenterNote && (
           <label className="quiz-check"><input type="checkbox" checked={showNote}
             onChange={(event) => setShowNote(event.target.checked)} /> Zobraziť poznámku hráčom po odhalení</label>
@@ -400,12 +400,20 @@ function phaseLabel(phase: GameState['phase']) {
   }[phase]
 }
 
-function Leaderboard({ profiles, live }: { profiles: Record<string, Profile> | null; live: LiveGame | null }) {
-  const ranked = rankPlayers(profiles ?? {}, live?.scores ?? {})
-  if (!ranked.length) return <p>Zatiaľ nie sú žiadne výsledky.</p>
-  return <ol className="game-ranking">{ranked.map(({ uid, name, points, place }) => (
-    <li key={uid} value={place}><span>{name}</span> <strong>{points} b.</strong></li>
-  ))}</ol>
+function Podium({ profiles, live, final }: { profiles: Record<string, Profile> | null; live: LiveGame | null; final: boolean }) {
+  const leaders = rankPlayers(profiles ?? {}, live?.scores ?? {}).slice(0, 3)
+  return <section className="game-podium" aria-labelledby="game-podium-title">
+    <h2 id="game-podium-title">{final ? 'Konečné poradie' : 'Stupne víťazov'}</h2>
+    {leaders.length === 0 ? <p>Zatiaľ nie sú žiadne výsledky.</p> : (
+      <ol className="game-podium-steps" role="list">{leaders.map(({ uid, name, points, place }) => (
+        <li key={uid} value={place} data-place={place}>
+          <strong>{name}</strong>
+          <span className="game-podium-medal">{place}.</span>
+          <span>{points} b.</span>
+        </li>
+      ))}</ol>
+    )}
+  </section>
 }
 
 function PlayerGame({ code, uid, name, connected, offset, joining }: {
@@ -419,6 +427,10 @@ function PlayerGame({ code, uid, name, connected, offset, joining }: {
   const error = live.error || profiles.error
   if (error) return <p role="alert" className="quiz-error">{error} <a href="#join">Zadať iný kód</a></p>
   if (!state) return <p role="status">Načítavam hru…</p>
+  const showResult = state.phase === 'revealed' || state.phase === 'leaderboard' || state.phase === 'finished'
+  const result = showResult && profiles.value
+    ? rankPlayers(profiles.value, live.value?.scores ?? {}).find((player) => player.uid === uid)
+    : undefined
   return (
     <div className="quiz-panel">
       {presenceError && <p role="status" className="quiz-error">{presenceError}</p>}
@@ -433,11 +445,13 @@ function PlayerGame({ code, uid, name, connected, offset, joining }: {
       {state.clip && <ClipPlayer key={`${state.index}:${state.clip.stage}`} clip={state.clip} autoPlay={autoPlayClips} />}
       {state.phase !== 'preview' && state.question && <PlayerQuestion key={state.question.id} code={code} uid={uid} state={state}
         question={state.question} connected={connected} offset={offset} />}
-      {(['revealed', 'leaderboard', 'finished'] as const).some((phase) => phase === state.phase) && <>
-        <p>Tvoje body: <strong>{live.value?.scores?.[uid]?.points ?? 0}</strong></p>
-        <h2>{state.phase === 'finished' ? 'Konečné poradie' : 'Poradie'}</h2>
-        <Leaderboard profiles={profiles.value} live={live.value} />
-      </>}
+      {showResult && <section className="game-section" aria-labelledby="game-result-title">
+        <h2 id="game-result-title">{state.phase === 'finished' ? 'Tvoj konečný výsledok' : 'Tvoj výsledok'}</h2>
+        {result ? <>
+          <p>Tvoje body: <strong>{result.points}</strong></p>
+          <p>Tvoje miesto: <strong>{result.place}.</strong></p>
+        </> : <p role="status">{profiles.loading ? 'Načítavam umiestnenie…' : 'Tvoj výsledok nie je dostupný.'}</p>}
+      </section>}
     </div>
   )
 }

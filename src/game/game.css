@@ -128,17 +128,59 @@
   border-color: var(--lime);
 }
 
-.game-ranking {
-  padding-inline-start: 1.5rem;
+.game-podium {
+  margin-block: 1rem;
+  padding: clamp(0.5rem, 3vw, 1.25rem);
+  border-radius: 1rem;
+  background: linear-gradient(150deg, #262644, #191929);
+  text-align: center;
 }
 
-.game-ranking li {
-  margin-block: 0.45rem;
+.game-podium-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: end;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-.game-ranking strong {
-  margin-inline-start: 0.5rem;
+.game-podium-steps li {
+  display: grid;
+  grid-row: 1;
+  align-content: start;
+  justify-items: center;
+  gap: 0.4rem;
+  min-width: 0;
+  min-height: 7rem;
+  padding: 0.65rem 0.25rem;
+  border: 1px solid #75639d;
+  border-radius: 0.65rem 0.65rem 0.2rem 0.2rem;
+  background: linear-gradient(#4a3a72, #31254e);
+  color: #fff;
+  overflow-wrap: anywhere;
 }
+
+.game-podium-steps li:nth-child(1) { grid-column: 2; }
+.game-podium-steps li:nth-child(2) { grid-column: 1; }
+.game-podium-steps li:nth-child(3) { grid-column: 3; }
+.game-podium-steps li[data-place='1'] { min-height: 10rem; --medal: #ffdc73; }
+.game-podium-steps li[data-place='2'] { min-height: 8.5rem; --medal: #d8e0ef; }
+.game-podium-steps li[data-place='3'] { --medal: #f2aa7b; }
+
+.game-podium-medal {
+  display: grid;
+  place-items: center;
+  width: 2.4rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--medal);
+  color: #241b2d;
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+
 .game-clip {
   display: grid;
   justify-items: start;
